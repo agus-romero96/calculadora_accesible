@@ -155,7 +155,8 @@ def test_error_funcion_recupera_argumento_y_foco(aplicacion_wx, monkeypatch):
         dialogo.Destroy()
 
 @pytest.mark.parametrize('idioma', ['es', 'en'])
-@pytest.mark.parametrize('clave', ['libre'] + [op[0] for op in interfaz_guiada.OPCIONES])
+@pytest.mark.parametrize('clave', ['libre'] + [op[0] for op in interfaz_guiada.OPCIONES
+                                              if interfaz_guiada.FORMULARIOS[op[0]].dialogo == 'estandar'])
 def test_boton_catalogo_entrada_libre_y_guiada(aplicacion_wx, monkeypatch, idioma, clave):
     from nucleo import i18n
     anterior = i18n.idioma_actual()

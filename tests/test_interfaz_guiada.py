@@ -67,13 +67,15 @@ def test_plantillas_validas_y_cursor(indice):
 def test_seleccion_y_cancelacion(monkeypatch, indice, cancelar):
     destruidos = []
     selector = SimpleNamespace(ShowModal=lambda: wx.ID_CANCEL if cancelar == 'selector' else wx.ID_OK,
-        GetSelection=lambda: indice, Destroy=lambda: destruidos.append('selector'))
+        Destroy=lambda: destruidos.append('selector'))
     formulario = SimpleNamespace(ShowModal=lambda: wx.ID_CANCEL if cancelar == 'formulario' else wx.ID_OK,
         argumentos=('datos',), obtener_valores=lambda: {'expresion': 'datos'},
         Destroy=lambda: destruidos.append('formulario'))
-    monkeypatch.setattr(wx, 'SingleChoiceDialog', lambda *a: selector)
+    selector.clave = gui.OPCIONES[indice][0]
+    monkeypatch.setattr(gui, 'DialogoSelectorOperacion', lambda *a: selector)
     elegidas = []
-    monkeypatch.setattr(gui, 'DialogoCalculo', lambda padre, clave: elegidas.append(clave) or formulario)
+    for clase in gui.CLASES_DIALOGO.values():  # el despacho elige el diálogo según el formulario
+        monkeypatch.setattr(gui, clase, lambda padre, clave: elegidas.append(clave) or formulario)
     resultado = gui.solicitar_calculo(None)
     if cancelar:
         assert resultado is None

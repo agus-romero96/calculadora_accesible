@@ -74,3 +74,27 @@ Verificación manual pendiente con NVDA y JAWS reales, en español e inglés:
 - Calcular los cinco ejemplos de la entrega; comprobar lectura desde la primera línea, historial y exportaciones. Probar cancelación durante un cálculo y editor libre. Revisar el diálogo con escalados de 150 % y 200 %.
 
 Registrar lector y versión, Windows, idioma, fecha e incidencias. Las pruebas con controles wx reales y eventos programados no certifican el comportamiento de NVDA o JAWS; estas comprobaciones manuales siguen pendientes.
+
+## Fase 3 y Entrega D: selector por categorías, ecuaciones diferenciales, sistemas y matrices
+
+El selector de operación deja de ser una lista única: el diálogo «Nuevo cálculo guiado» tiene Categoría (foco inicial), Operación, una descripción con la categoría y el ejemplo, Buscar, Continuar (predeterminado) y Cancelar (Escape). Las cinco categorías iniciales son Aritmética y expresiones, Ecuaciones y sistemas, Matrices y álgebra lineal, Cálculo diferencial, y Límites, integrales y EDO; se declaran en `interfaz/formularios_guiados.py` (`CATEGORIAS_OPERACIONES`), de modo que añadir temas de secundaria, bachillerato o universidad es añadir una categoría y sus formularios. Cambiar de categoría selecciona su primera operación sin mover el foco; Buscar filtra en todas las categorías por nombre, ejemplo o categoría, sin distinguir tildes ni mayúsculas, y al vaciarlo vuelve la categoría. Como en el selector anterior, cada opción de la lista dice su nombre y su ejemplo.
+
+Las cinco operaciones restantes tienen formulario propio (`interfaz/dialogos_guiados_avanzados.py`), con el mismo protocolo que los anteriores (datos literales recuperados tras un error del proceso, sin reenvíos automáticos):
+
+- Ecuación diferencial: ecuación, método (Automático, Transformada de Laplace, Serie de potencias, Solución conocida y1), solución y1 (solo visible y en el Tab con su método) y condiciones iniciales opcionales. Se envía al motor una sola cadena con la directiva del método, sin repetirla si ya estaba escrita.
+- Sistema por Gauss-Jordan: cantidad de ecuaciones (2 a 6) y los campos Ecuación 1 a N, que se crean en un panel propio para que el Tab siga el orden visual; al cambiar la cantidad se conserva lo escrito. Las casillas vacías se ignoran; hacen falta al menos 2 ecuaciones con signo =.
+- Sistema 2x2 por método clásico: método (sustitución, igualación, reducción) y dos ecuaciones.
+- Matriz inversa y determinante: dimensión (2x2 a 4x4) y una cuadrícula de campos con nombre y etiqueta «Fila i, columna j». Ctrl+Arriba/Abajo cambian de fila; Ctrl+Izquierda/Derecha cambian de columna solo desde el principio o el final del texto, para no quitar el salto por palabras. Se envía una fila por línea con las columnas separadas por coma, para conservar los espacios internos de cada celda.
+
+«Insertar expresión...» inserta en el último campo matemático que tuvo el foco, y todos los campos matemáticos tienen el menú contextual.
+
+Verificación manual pendiente con NVDA y JAWS reales, en español e inglés:
+
+- Abrir el selector: comprobar el anuncio de Categoría, el recorrido con flechas por las cinco categorías, que la lista se actualiza sin perder el foco y que la descripción es consultable. Probar Buscar con y sin tildes, una búsqueda sin resultados (Continuar deshabilitado) y la vuelta a la categoría al vaciarla.
+- En la ecuación diferencial, cambiar el método a y1 y comprobar que el campo aparece en el Tab después de Método sin que el foco salte; volver a Automático y comprobar que desaparece.
+- En Gauss-Jordan, cambiar la cantidad de 3 a 6 y a 2 y comprobar los anuncios de los campos nuevos, el orden de Tab y que el texto se conserva.
+- En las matrices, recorrer la cuadrícula con Tab y con Ctrl+flechas; comprobar que se anuncia «Fila i, columna j» en cada celda y que Ctrl+Izquierda/Derecha dentro del texto mueve por palabras.
+- Provocar un error del motor en cada formulario (`y' = (`, `x+y=1=2`, una matriz singular, una celda `(`), corregir y calcular; repetir cancelando la recuperación.
+- Revisar los cinco formularios con escalado de 150 % y 200 %.
+
+Las pruebas automáticas (`tests/test_entrega_d_guiada.py`) usan controles wx reales, recorren el Tab con eventos de navegación y calculan en el proceso separado; no certifican los anuncios de los lectores de pantalla.

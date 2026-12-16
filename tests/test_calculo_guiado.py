@@ -51,7 +51,7 @@ def test_implicita_exige_un_solo_signo_igual(entrada):
 def test_fronteras_del_motor(clave, orden):
     assert construir_argumentos(clave, **dict(DATOS[clave], orden=orden))[2] == int(orden)
 
-@pytest.mark.parametrize('clave', list(FORMULARIOS))
+@pytest.mark.parametrize('clave', [c for c, f in FORMULARIOS.items() if f.dialogo == 'estandar'])
 def test_menu_matematico_solo_en_campos_matematicos(aplicacion_wx, clave):
     dialogo = gui.DialogoCalculo(None, clave)
     try:
