@@ -27,9 +27,9 @@ from sympy import S, Symbol
 from algebra.ecuaciones import despejar, sustituir
 from calculo.derivadas import Regla
 from calculo.pasos import PasoCalculo, entre_parentesis, suma_texto, texto
-from i18n import N_, tr
-from pasos_aritmetica import ExplicadorFactorizar
-from pasos_aritmetica import SinExplicacion as SinFactorizacion
+from nucleo.i18n import N_, tr
+from aritmetica.pasos_aritmetica import ExplicadorFactorizar
+from aritmetica.pasos_aritmetica import SinExplicacion as SinFactorizacion
 
 FRACCIONES_PARCIALES = Regla(N_("Fracciones parciales"), N_("Fracciones parciales"), "")
 

@@ -4,9 +4,9 @@ import inspect
 import pytest
 import sympy
 
-from formularios_guiados import FORMULARIOS, OPCIONES, TIPOS_VALIDOS, CampoObligatorio, construir_argumentos
-from parser_matematico import ParserMatematico
-from puente import OPERACION, REGISTRO, CoreMatematico, ResultadoOperacion
+from interfaz.formularios_guiados import FORMULARIOS, OPCIONES, TIPOS_VALIDOS, CampoObligatorio, construir_argumentos
+from nucleo.parser_matematico import ParserMatematico
+from nucleo.puente import OPERACION, REGISTRO, CoreMatematico, ResultadoOperacion
 
 
 DATOS = {

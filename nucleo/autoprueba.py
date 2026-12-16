@@ -12,8 +12,8 @@ el ejecutable usa Win32GUI y no tiene consola, así que el informe va a un archi
 import os
 from typing import Callable, List, Optional, Tuple
 
-import i18n
-from puente import CoreMatematico
+from nucleo import i18n
+from nucleo.puente import CoreMatematico
 
 
 def _casos(core: CoreMatematico) -> List[Tuple[str, Callable[[], str], str]]:
@@ -54,13 +54,13 @@ def _casos(core: CoreMatematico) -> List[Tuple[str, Callable[[], str], str]]:
 def _https():
     import ssl
 
-    import actualizador  # noqa: F401 (comprueba que el módulo y urllib están en el paquete)
+    from nucleo import actualizador  # noqa: F401 (comprueba que el módulo y urllib están en el paquete)
     certificados = ssl.create_default_context().cert_store_stats()["x509_ca"]
     return f"HTTPS disponible ({certificados} certificados)" if certificados else "sin certificados raíz"
 
 
 def _en_proceso():
-    from proceso_calculo import ProcesoCalculo
+    from nucleo.proceso_calculo import ProcesoCalculo
     proceso = ProcesoCalculo()
     try:
         return proceso.calcular("evaluar", "2+2").texto

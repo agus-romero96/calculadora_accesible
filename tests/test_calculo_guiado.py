@@ -1,12 +1,12 @@
 """Contratos de cálculo avanzado; controles reales, sin certificar lectores de pantalla."""
 import pytest
 import wx
-import i18n
+from nucleo import i18n
 from calculo.taylor import ORDEN_MAXIMO
 from catalogos import leer
-import interfaz_guiada as gui
-import herramientas_matematicas as herramientas
-from formularios_guiados import FORMULARIOS, construir_argumentos, CampoObligatorio
+from interfaz import interfaz_guiada as gui
+from interfaz import herramientas_matematicas as herramientas
+from interfaz.formularios_guiados import FORMULARIOS, construir_argumentos, CampoObligatorio
 from test_dialogos_constructores import aplicacion_wx, modal
 
 DATOS = {
@@ -65,7 +65,7 @@ def test_menu_matematico_solo_en_campos_matematicos(aplicacion_wx, clave):
 
 @pytest.mark.parametrize('clave', DATOS)
 def test_resultado_e_historial_compartidos(core, tmp_path, clave):
-    from historial import Historial, cargar
+    from nucleo.historial import Historial, cargar
     import sympy
     datos = dict(DATOS[clave])
     if clave == 'tangente':

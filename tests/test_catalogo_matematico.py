@@ -1,14 +1,14 @@
 """Compatibilidad real con el parser y controles wx; no certifica NVDA/JAWS."""
-from constructores_matematicos import construir_funcion
+from interfaz.constructores_matematicos import construir_funcion
 import pytest
 import sympy
 import wx
-from catalogo_matematico import FUNCIONES, CATEGORIAS, funciones_categoria
-from constructores_matematicos import ErrorCampoConstructor
-from parser_matematico import ParserMatematico
-import herramientas_matematicas as h
-import dialogos_constructores as gui
-import interfaz_guiada
+from interfaz.catalogo_matematico import FUNCIONES, CATEGORIAS, funciones_categoria
+from interfaz.constructores_matematicos import ErrorCampoConstructor
+from nucleo.parser_matematico import ParserMatematico
+from interfaz import herramientas_matematicas as h
+from interfaz import dialogos_constructores as gui
+from interfaz import interfaz_guiada
 from test_dialogos_constructores import aplicacion_wx, editor, modal
 
 @pytest.mark.parametrize('funcion', FUNCIONES, ids=lambda f: f.canonica)
@@ -157,7 +157,7 @@ def test_error_funcion_recupera_argumento_y_foco(aplicacion_wx, monkeypatch):
 @pytest.mark.parametrize('idioma', ['es', 'en'])
 @pytest.mark.parametrize('clave', ['libre'] + [op[0] for op in interfaz_guiada.OPCIONES])
 def test_boton_catalogo_entrada_libre_y_guiada(aplicacion_wx, monkeypatch, idioma, clave):
-    import i18n
+    from nucleo import i18n
     anterior = i18n.idioma_actual()
     i18n.establecer_idioma(idioma)
     ventana = None
@@ -244,7 +244,7 @@ def test_orden_tab_funcion_y_escape(aplicacion_wx):
 
 @pytest.mark.parametrize('idioma', ['es', 'en'])
 def test_catalogo_filtra_conserva_argumento_y_foco(aplicacion_wx, idioma):
-    import i18n
+    from nucleo import i18n
     anterior = i18n.idioma_actual()
     i18n.establecer_idioma(idioma)
     dialogo = h.DialogoCatalogo(None, 'x^2+1')

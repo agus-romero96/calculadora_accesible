@@ -2,11 +2,11 @@
 import pytest
 import sympy
 
-from constructores_matematicos import (
+from interfaz.constructores_matematicos import (
     CONSTRUCTORES, ErrorCampoConstructor, construir_expresion,
     construir_fraccion, construir_potencia, construir_raiz,
 )
-from parser_matematico import ParserMatematico
+from nucleo.parser_matematico import ParserMatematico
 
 
 def test_fraccion_agrupa_ambos_operandos():

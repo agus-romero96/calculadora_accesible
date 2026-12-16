@@ -11,11 +11,11 @@ import json
 import os
 from typing import List, Optional
 
-import serializacion
-from exportar import nombre_operacion, resultado_corto
-from configuracion import ruta_configuracion
-from i18n import tr
-from puente import OPERACIONES, ResultadoOperacion
+from nucleo import serializacion
+from nucleo.exportar import nombre_operacion, resultado_corto
+from nucleo.configuracion import ruta_configuracion
+from nucleo.i18n import tr
+from nucleo.puente import OPERACIONES, ResultadoOperacion
 
 LARGO_MAXIMO_RESUMEN = 80
 VERSION_ARCHIVO = 1

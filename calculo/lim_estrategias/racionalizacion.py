@@ -5,7 +5,7 @@ import sympy
 from sympy import S
 
 from calculo.pasos import PasoCalculo, entre_parentesis, texto
-from i18n import N_, tr
+from nucleo.i18n import N_, tr
 from ._pasos import (cuenta, paso_evaluacion, paso_sustitucion, tendencia,
                      FORMA_CERO_CERO, FORMA_INF_MENOS_INF)
 from ._base import (

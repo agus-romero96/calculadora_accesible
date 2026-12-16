@@ -9,10 +9,10 @@ import pytest
 import sympy
 from sympy import S
 
-import exportar
+from nucleo import exportar
 from algebra.ecuaciones import despejar, invertir
 from algebra.resolucion import describir_conjunto, intervalo_texto, mismo_conjunto
-from parser_matematico import ParserMatematico
+from nucleo.parser_matematico import ParserMatematico
 
 x = ParserMatematico.simbolo("x")
 
@@ -299,7 +299,7 @@ def test_mathml_de_desigualdad_estricta_es_xml_valido(core):
 
 
 def test_en_ingles(core):
-    import i18n
+    from nucleo import i18n
     anterior = i18n.idioma_actual()
     try:
         i18n.establecer_idioma("en")

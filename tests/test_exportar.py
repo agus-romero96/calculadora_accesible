@@ -3,8 +3,8 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-import exportar
-import i18n
+from nucleo import exportar
+from nucleo import i18n
 
 RESULTADOS = {
     "integral": lambda c: c.integrar("x*exp(x)"),

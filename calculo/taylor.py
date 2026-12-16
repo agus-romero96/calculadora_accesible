@@ -22,7 +22,7 @@ from calculo.derivadas import ExplicadorDerivada
 from calculo.derivabilidad import dominio_original, derivada_bilateral, avisar_potencias
 from calculo.pasos import PasoCalculo, diferencia_texto, entre_parentesis, texto, texto_paso
 from calculo.rectas import cuentas_sustitucion
-from i18n import tr
+from nucleo.i18n import tr
 
 # Más allá de este orden, las derivadas (y la explicación) crecen demasiado
 ORDEN_MAXIMO = 15

@@ -2,7 +2,7 @@
 Compilación del ejecutable con cx_Freeze.
 
 No lo ejecute directamente: use  python compilar.py  (compila, verifica el
-ejecutable con --autoprueba y genera el instalador). Ver guia_compilacion.txt.
+ejecutable con --autoprueba y genera el instalador). Ver docs/guia_compilacion.txt.
 """
 import os
 import sys
@@ -11,7 +11,7 @@ import wx
 from cx_Freeze import Executable, setup
 
 from _version import __version__
-from i18n import catalogos_wx
+from nucleo.i18n import catalogos_wx
 
 # Carpeta de salida fija (no depende de la versión de Python); setup_script.iss la usa.
 CARPETA_BUILD = "build/CalculadoraAccesible"
@@ -23,7 +23,7 @@ build_exe_options = {
     "build_exe": CARPETA_BUILD,
     # cx_Freeze sigue los imports desde main.py; se nombran los paquetes propios
     # y las dependencias para que se incluyan completos.
-    "packages": ["wx", "sympy", "mpmath", "algebra", "calculo"],
+    "packages": ["wx", "sympy", "mpmath", "aritmetica", "interfaz", "nucleo", "algebra", "calculo"],
     # SymPy importa estas librerías de forma OPCIONAL si están instaladas en la máquina
     # que compila (gráficos, numpy, etc.). La calculadora no las usa y ocupaban más de
     # 100 MB del ejecutable. La autoprueba (--autoprueba) verifica que no hacen falta.

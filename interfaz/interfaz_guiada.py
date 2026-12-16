@@ -3,11 +3,11 @@ from dataclasses import dataclass
 
 import wx
 
-from i18n import N_, tr
-from puente import OPERACION, Operacion
-from dialogos_constructores import insertar_constructor
-from herramientas_matematicas import instalar_menu, boton_catalogo
-from formularios_guiados import FORMULARIOS, OPCIONES, CampoObligatorio, construir_argumentos
+from nucleo.i18n import N_, tr
+from nucleo.puente import OPERACION, Operacion
+from interfaz.dialogos_constructores import insertar_constructor
+from interfaz.herramientas_matematicas import instalar_menu, boton_catalogo
+from interfaz.formularios_guiados import FORMULARIOS, OPCIONES, CampoObligatorio, construir_argumentos
 
 
 PLANTILLAS = (

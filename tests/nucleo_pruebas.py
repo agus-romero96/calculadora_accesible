@@ -14,7 +14,7 @@ El resto se comporta como CoreMatematico.
 import os
 import time
 
-from puente import CoreMatematico, ResultadoOperacion
+from nucleo.puente import CoreMatematico, ResultadoOperacion
 
 
 class NucleoPruebas(CoreMatematico):

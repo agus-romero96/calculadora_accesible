@@ -5,7 +5,7 @@ from typing import Any, List, Optional
 import sympy
 
 from calculo.pasos import PasoCalculo, entre_parentesis, texto
-from i18n import N_, tr
+from nucleo.i18n import N_, tr
 from ._pasos import paso_evaluacion, paso_sustitucion, tendencia
 from ._base import (
     Estrategia,

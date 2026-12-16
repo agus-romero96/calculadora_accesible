@@ -5,7 +5,7 @@ los resultados válidos no se confunden con errores. No abre ventanas.
 """
 import pytest
 
-import i18n
+from nucleo import i18n
 
 ERRORES = [
     lambda c: c.evaluar("2+"),

@@ -16,7 +16,7 @@ from typing import Any, List, Tuple
 
 import sympy
 
-from i18n import tr
+from nucleo.i18n import tr
 
 
 @dataclass(frozen=True)

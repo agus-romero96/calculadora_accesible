@@ -1,5 +1,5 @@
 """La autoprueba del ejecutable compilado debe pasar también desde el código fuente."""
-import autoprueba
+from nucleo import autoprueba
 
 
 def test_autoprueba_desde_codigo_fuente(tmp_path):

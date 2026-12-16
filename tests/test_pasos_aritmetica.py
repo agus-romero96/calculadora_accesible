@@ -7,8 +7,8 @@ import re
 import pytest
 import sympy
 
-import pasos_aritmetica
-from pasos_aritmetica import escribir, leer_cuenta
+from aritmetica import pasos_aritmetica
+from aritmetica.pasos_aritmetica import escribir, leer_cuenta
 
 EVALUAR = ["2+3*4", "10-6/3", "1/3+1/6", "2^3+sqrt(16)", "(2+3)*4-2^2", "2*pi", "sqrt(8)+1", "(1/2)*(3/4)",
            "(2/3)/(4/9)", "sin(pi/2)+cos(0)", "0.5+0.25", "abs(-3)*2", "2(3+4)", "8/2*4", "3-(-2)", "2^10",

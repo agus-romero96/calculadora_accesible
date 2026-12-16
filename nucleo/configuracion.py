@@ -1,7 +1,7 @@
 """
 Preferencias del usuario, guardadas en %APPDATA%\\CalculadoraAccesible\\config.json.
 
-    from configuracion import leer, guardar, MODO_RESPUESTA, MODO_PASOS
+    from nucleo.configuracion import leer, guardar, MODO_RESPUESTA, MODO_PASOS
     leer(MODO_RESPUESTA)            # el valor guardado o, si no hay, el de PREFERENCIAS
     guardar(MODO_RESPUESTA, MODO_PASOS)
 

@@ -5,11 +5,11 @@ import pytest
 import sympy
 import wx
 
-import i18n
-import interfaz_guiada as gui
+from nucleo import i18n
+from interfaz import interfaz_guiada as gui
 from main import CalculadoraAccesible
-from proceso_calculo import ProcesoCalculo
-from puente import OPERACION, ResultadoOperacion
+from nucleo.proceso_calculo import ProcesoCalculo
+from nucleo.puente import OPERACION, ResultadoOperacion
 from test_dialogos_constructores import modal
 from test_interfaz_guiada import handlers
 

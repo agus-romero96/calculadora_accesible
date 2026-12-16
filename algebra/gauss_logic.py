@@ -14,7 +14,7 @@ import sympy
 
 from algebra.ecuaciones import comprobar, ecuacion_texto
 from calculo.pasos import PasoCalculo, entre_parentesis, texto, texto_paso
-from i18n import N_, tr
+from nucleo.i18n import N_, tr
 
 # Tipos de solución
 UNICA = N_("UNICA")

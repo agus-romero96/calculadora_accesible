@@ -9,7 +9,7 @@ from sympy.assumptions import Q, ask
 from .trigonometria import LimitesTrigNotables
 from .simplificacion import SimplificacionCancelacion
 from calculo.pasos import PasoCalculo, entre_parentesis, texto
-from i18n import N_, tr
+from nucleo.i18n import N_, tr
 from ._pasos import cuenta, tendencia, valor_texto
 from ._base import (
     Estrategia,

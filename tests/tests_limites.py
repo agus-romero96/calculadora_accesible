@@ -7,9 +7,10 @@ from typing import Optional, Any, List, Dict, Tuple
 import sympy as sp
 
 # Ajuste de path para asegurar que encuentre puente.py
-sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+# Este archivo está en tests/: los paquetes del proyecto (nucleo, calculo...) están en la raíz
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from puente import CoreMatematico
+from nucleo.puente import CoreMatematico
 
 
 # ---------------------------

@@ -1,7 +1,7 @@
 import sympy
 from sympy.core.function import AppliedUndef
 
-from i18n import tr
+from nucleo.i18n import tr
 from sympy.parsing.sympy_parser import (
     _token_splittable,
     convert_xor,

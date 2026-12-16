@@ -45,5 +45,19 @@ def a_bytes(objeto) -> bytes:
     return buffer.getvalue()
 
 
+# Módulos que cambiaron de nombre al pasar al paquete nucleo/: los historiales guardados por las
+# versiones 1.3 a 1.7 nombran así las funciones de reconstrucción (historial._sin_evaluar,
+# serializacion._sin_evaluar, serializacion._funcion) dentro del pickle.
+MODULOS_HEREDADOS = {
+    "historial": "nucleo.historial",
+    "serializacion": "nucleo.serializacion",
+}
+
+
+class _Unpickler(pickle.Unpickler):
+    def find_class(self, module, name):
+        return super().find_class(MODULOS_HEREDADOS.get(module, module), name)
+
+
 def de_bytes(datos: bytes):
-    return pickle.loads(datos)
+    return _Unpickler(io.BytesIO(datos)).load()

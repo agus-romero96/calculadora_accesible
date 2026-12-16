@@ -3,9 +3,9 @@ import pytest
 import sympy as sp
 from sympy import S
 
-from dominios import (comprobar_candidato, dominio_real, restricciones_denominadores)
-from parser_matematico import ParserMatematico
-from serializacion import a_bytes, de_bytes
+from nucleo.dominios import (comprobar_candidato, dominio_real, restricciones_denominadores)
+from nucleo.parser_matematico import ParserMatematico
+from nucleo.serializacion import a_bytes, de_bytes
 
 p = ParserMatematico()
 x, y, a = (p.simbolo(n) for n in ("x", "y", "a"))
@@ -156,7 +156,7 @@ def test_parametros_son_legibles(core):
     ("factorizar", "ExplicadorFactorizar"),
 ])
 def test_restricciones_no_dependen_del_explicador(core, monkeypatch, metodo, explicador):
-    import aritmetica
+    from aritmetica import aritmetica
 
     def sin_pasos(*args):
         raise aritmetica.SinExplicacion()
@@ -180,8 +180,8 @@ def test_otra_incognita_real(core):
 
 
 def test_restricciones_en_ingles(core):
-    import i18n
-    import exportar
+    from nucleo import i18n
+    from nucleo import exportar
 
     anterior = i18n.idioma_actual()
     try:
@@ -293,7 +293,7 @@ def test_potencia_principal_no_es_raiz_real_impar():
     ("x^(-2/3)", sp.Interval.open(0, sp.oo)),
 ])
 def test_dominio_exponente_crudo_no_modifica_arbol(entrada, esperado):
-    from dominios import dominio_funciones_originales
+    from nucleo.dominios import dominio_funciones_originales
 
     crudo = p.parsear(entrada)
     antes = sp.srepr(crudo)

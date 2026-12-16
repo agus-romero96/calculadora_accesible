@@ -15,15 +15,15 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 import sympy
-from dominios import textos_restricciones
+from nucleo.dominios import textos_restricciones
 
-from i18n import N_, idioma_actual
+from nucleo.i18n import N_, idioma_actual
 
 # --- 1. IMPORTACIONES DE HERRAMIENTAS COMUNES ---
-from parser_matematico import ParserMatematico
+from nucleo.parser_matematico import ParserMatematico
 
 # --- 2. IMPORTACIONES DE LOS ESPECIALISTAS ---
-from aritmetica import Aritmetica
+from aritmetica.aritmetica import Aritmetica
 
 # Módulos de ÁLGEBRA
 from algebra.matrix_logic import MotorMatrices

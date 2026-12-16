@@ -3,7 +3,7 @@ import pytest
 import sympy as s
 
 from calculo.edo import C, Despeje, MotorEdo
-from parser_matematico import ParserMatematico
+from nucleo.parser_matematico import ParserMatematico
 
 
 @pytest.fixture

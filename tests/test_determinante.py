@@ -8,7 +8,7 @@ import re
 import pytest
 import sympy
 
-import exportar
+from nucleo import exportar
 from algebra.determinante import MotorDeterminante
 
 
@@ -120,7 +120,7 @@ def test_la_inversa_sigue_igual(core):
 
 
 def test_en_ingles(core):
-    import i18n
+    from nucleo import i18n
     anterior = i18n.idioma_actual()
     try:
         i18n.establecer_idioma("en")

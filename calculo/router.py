@@ -5,8 +5,8 @@ import sympy as sp
 from sympy import Symbol, S
 
 from calculo.pasos import PasoCalculo, texto_paso
-from dominios import dominio_funciones_originales
-from i18n import N_, tr
+from nucleo.dominios import dominio_funciones_originales
+from nucleo.i18n import N_, tr
 from .lim_estrategias.trigonometria import LimitesTrigNotables
 from .lim_estrategias.racionalizacion import RacionalizacionRaices
 from .lim_estrategias.infinito import LimiteRacionalInfinito

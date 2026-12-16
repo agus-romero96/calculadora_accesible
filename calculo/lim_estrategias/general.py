@@ -25,7 +25,7 @@ from sympy import S
 from sympy.calculus.util import continuous_domain
 
 from calculo.pasos import PasoCalculo, entre_parentesis, texto
-from i18n import N_, tr
+from nucleo.i18n import N_, tr
 
 from ._base import es_limite_evaluable, es_punto_finito, limite_seguro
 from ._pasos import (FORMA_CERO_CERO, FORMA_INF_INF, FORMA_K_CERO, cuenta, es_infinito, forma_del_cociente,

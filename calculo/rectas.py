@@ -25,8 +25,8 @@ from algebra.ecuaciones import despejar, sustituir
 from calculo.calculo import Calculo
 from calculo.derivabilidad import cocientes, avisar_potencias
 from calculo.pasos import PasoCalculo, diferencia_texto, entre_parentesis, suma_texto, texto, texto_paso
-from i18n import tr
-from pasos_aritmetica import ExplicadorEvaluar, SinExplicacion
+from nucleo.i18n import tr
+from aritmetica.pasos_aritmetica import ExplicadorEvaluar, SinExplicacion
 
 
 @dataclass

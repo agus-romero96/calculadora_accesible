@@ -3,7 +3,7 @@ import pytest
 import sympy as sp
 
 from calculo.derivabilidad import cocientes, derivada_bilateral
-from parser_matematico import ParserMatematico
+from nucleo.parser_matematico import ParserMatematico
 
 
 @pytest.mark.parametrize("funcion", ["abs(x)", "sqrt(x^2)", "abs(x-1)"])

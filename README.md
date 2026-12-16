@@ -312,7 +312,7 @@ Un solo comando hace todo y se detiene en el primer fallo:
 
 Opciones: `--sin-pruebas`, `--sin-instalador` y `--salida CARPETA`.
 
-La versión se define **solo** en `_version.py`; el título de la ventana, el ejecutable y el instalador la toman de ahí. Los detalles están en [`guia_compilacion.txt`](guia_compilacion.txt).
+La versión se define **solo** en `_version.py`; el título de la ventana, el ejecutable y el instalador la toman de ahí. Los detalles están en [`docs/guia_compilacion.txt`](docs/guia_compilacion.txt).
 
 ---
 
@@ -332,28 +332,40 @@ Las versiones anteriores a la que incluye el actualizador no se actualizan solas
 
 ## Arquitectura
 
+En la raíz solo quedan el punto de entrada, la versión y las herramientas de compilación; el código está en paquetes:
+
 ```
-main.py                 Interfaz wxPython (ventana, menús, atajos, diálogos)
+main.py                         Interfaz wxPython (ventana, menús, atajos, diálogos)
   │
-proceso_calculo.py      Proceso de cálculo aparte (multiprocessing): se detiene al cancelar
-serializacion.py        pickle de objetos SymPy sin evaluar (historial y proceso de cálculo)
-  │
-puente.py               Fachada: CoreMatematico orquesta los motores y devuelve
-  │                     ResultadoOperacion (texto + valor SymPy + planteamiento);
-  │                     REGISTRO: las operaciones, sus menús, atajos y datos
-exportar.py             Copiar/exportar (un resultado o el historial): texto, Markdown,
-                        LaTeX, HTML+MathML, JSON
-historial.py            Historial de operaciones y su archivo (modelo, sin interfaz)
-ventana_historial.py    Diálogo accesible del historial
-configuracion.py        Preferencias del usuario (config.json): idioma, paso a paso, actualizaciones
-actualizador.py         Busca, descarga (verificando SHA-256) e instala la versión nueva
-i18n.py                 Traducción: tr(), N_(), idioma guardado y detectado
-locales/                es.json y en.json (textos de cada idioma), ayuda_es.txt / ayuda_en.txt
-  │
-parser_matematico.py    ParserMatematico: parser único compartido (SymPy parse_expr)
-  │
-├── aritmetica.py               Evaluar / Simplificar / Factorizar
-├── pasos_aritmetica.py         Su paso a paso (jerarquía de operaciones, desarrollar, factorizar)
+├── interfaz/                   Ventanas y diálogos que usa main.py
+│   ├── interfaz_guiada.py      Modo guiado: formularios nativos que solo recogen los datos
+│   ├── formularios_guiados.py  Definición de los formularios y sus argumentos (sin controles)
+│   ├── dialogos_constructores.py   Diálogo de los constructores y su inserción en un cuadro de texto
+│   ├── constructores_matematicos.py   Construcción y validación de expresiones (sin wxPython)
+│   ├── herramientas_matematicas.py    Catálogo, diálogo de funciones y menú contextual de los editores
+│   ├── catalogo_matematico.py  Funciones que acepta el parser, por categorías (sin wx)
+│   └── ventana_historial.py    Diálogo accesible del historial
+│
+├── nucleo/                     Servicios comunes, sin interfaz
+│   ├── proceso_calculo.py      Proceso de cálculo aparte (multiprocessing): se detiene al cancelar
+│   ├── serializacion.py        pickle de objetos SymPy sin evaluar (historial y proceso de cálculo);
+│   │                           lee también los historiales de las versiones 1.3 a 1.7
+│   ├── puente.py               Fachada: CoreMatematico orquesta los motores y devuelve
+│   │                           ResultadoOperacion (texto + valor SymPy + planteamiento);
+│   │                           REGISTRO: las operaciones, sus menús, atajos y datos
+│   ├── parser_matematico.py    ParserMatematico: parser único compartido (SymPy parse_expr)
+│   ├── dominios.py             Dominio real y restricciones de los denominadores
+│   ├── exportar.py             Copiar/exportar (un resultado o el historial): texto, Markdown,
+│   │                           LaTeX, HTML+MathML, JSON
+│   ├── historial.py            Historial de operaciones y su archivo (modelo, sin interfaz)
+│   ├── configuracion.py        Preferencias del usuario (config.json): idioma, paso a paso, actualizaciones
+│   ├── actualizador.py         Busca, descarga (verificando SHA-256) e instala la versión nueva
+│   ├── i18n.py                 Traducción: tr(), N_(), idioma guardado y detectado
+│   └── autoprueba.py           Prueba del núcleo para el ejecutable compilado (--autoprueba)
+│
+├── aritmetica/
+│   ├── aritmetica.py           Evaluar / Simplificar / Factorizar
+│   └── pasos_aritmetica.py     Su paso a paso (jerarquía de operaciones, desarrollar, factorizar)
 ├── algebra/
 │   ├── gauss_logic.py          Gauss-Jordan paso a paso
 │   ├── matrix_logic.py         Inversa por cofactores
@@ -372,14 +384,19 @@ parser_matematico.py    ParserMatematico: parser único compartido (SymPy parse_
         ├── continuidad.py
         └── infinito.py
 
+locales/                es.json y en.json (textos de cada idioma), ayuda_es.txt / ayuda_en.txt
+docs/                   AUDITORIA.md, ACCESIBILIDAD_GUIADA.md y guia_compilacion.txt
+                        (lo pendiente se sigue en las issues de GitHub)
 catalogos.py            Sincroniza locales/es.json con los textos del código
-autoprueba.py           Prueba del núcleo para el ejecutable compilado (--autoprueba)
 _version.py             Versión de la aplicación (única fuente)
 compilar.py             Pruebas + ejecutable + autoprueba + instalador
 setup.py                Configuración de cx_Freeze
 setup_script.iss        Instalador (Inno Setup)
-tests/                  Suite de pytest (+ verificar_ui.py, prueba manual de la interfaz)
+tests/                  Suite de pytest (+ verificar_ui.py, prueba manual de la interfaz,
+                        y tests_limites.py, banco de casos de límites)
 ```
+
+Los paquetes `aritmetica/`, `interfaz/` y `nucleo/` tienen un `__init__.py` vacío a propósito: así importar uno de sus módulos (`from nucleo.puente import CoreMatematico`) no carga los demás ni crea importaciones circulares.
 
 Principios de diseño:
 
@@ -395,12 +412,12 @@ Principios de diseño:
 
 ## Añadir una operación
 
-1. **Motor**: el cálculo y su explicación, en el módulo que corresponda (`calculo/`, `algebra/`, `aritmetica.py`) o en uno nuevo.
-2. **`puente.py`**: un método de `CoreMatematico` que devuelva un `ResultadoOperacion` con la clave de la operación y, si se puede, el `planteamiento` sin evaluar (por ejemplo `Integral(f, (x, a, b))`), para exportarlo como en un libro.
+1. **Motor**: el cálculo y su explicación, en el módulo que corresponda (`calculo/`, `algebra/`, `aritmetica/`) o en uno nuevo.
+2. **`nucleo/puente.py`**: un método de `CoreMatematico` que devuelva un `ResultadoOperacion` con la clave de la operación y, si se puede, el `planteamiento` sin evaluar (por ejemplo `Integral(f, (x, a, b))`), para exportarlo como en un libro.
 3. **`puente.REGISTRO`**: una entrada `Operacion(...)` con la clave, el nombre, el método, los datos que se piden, la descripción ("Calculando …"), el menú, la etiqueta y el atajo. Su posición en la lista es su posición en el menú.
    - Los **datos** son uno de los de `CalculadoraAccesible.PEDIR_DATOS` en `main.py`: `expresion`, `lineas`, `expresion_variable`, `variable_limites`, `variable_punto`, `variable_orden_punto`, `variable_orden` o `variable_tendencia`. Si la operación necesita otros (por ejemplo, los límites de una integral definida), se añade ahí una función que los pida.
 4. **Traducción y ayuda**: `python -X utf8 catalogos.py` añade los textos nuevos a `locales/es.json`; su traducción va en `locales/en.json`; y una sección en `locales/ayuda_es.txt` y `locales/ayuda_en.txt`.
-5. **Pruebas**: las del motor; un ejemplo en `EJEMPLOS` de `tests/test_registro.py` (comprueba que el método existe, que el resultado lleva su clave y que los atajos no se repiten); un caso en `paso11` de `tests/verificar_ui.py`; y, si el planteamiento es un objeto SymPy nuevo, que se guarde y recupere tal cual en `tests/test_historial.py`. Si usa partes de SymPy que aún no se usaban, un caso en `autoprueba.py` comprueba que el ejecutable las incluye.
+5. **Pruebas**: las del motor; un ejemplo en `EJEMPLOS` de `tests/test_registro.py` (comprueba que el método existe, que el resultado lleva su clave y que los atajos no se repiten); un caso en `paso11` de `tests/verificar_ui.py`; y, si el planteamiento es un objeto SymPy nuevo, que se guarde y recupere tal cual en `tests/test_historial.py`. Si usa partes de SymPy que aún no se usaban, un caso en `nucleo/autoprueba.py` comprueba que el ejecutable las incluye.
 
 ---
 
@@ -428,7 +445,7 @@ Las pruebas, `tests/verificar_ui.py` y la autoprueba del ejecutable comparan con
 
 1. Copie `locales/en.json` como `locales/<código>.json` (por ejemplo `fr.json`) y traduzca los **valores**. Las claves son el texto del código (en español) y no se modifican; los marcadores entre llaves (`{variable}`) deben conservarse.
 2. Cree `locales/ayuda_<código>.txt` con la ayuda (F1) traducida.
-3. Añada el idioma a `IDIOMAS` en `i18n.py` (y, si quiere que se elija automáticamente, ajuste `detectar_idioma_sistema()`). No hace falta nada más para los botones propios de wxWidgets (Aceptar/Cancelar): la calculadora busca el idioma de wx por su código y `setup.py` incluye en el ejecutable el catálogo de wxWidgets de cada idioma de `IDIOMAS`.
+3. Añada el idioma a `IDIOMAS` en `nucleo/i18n.py` (y, si quiere que se elija automáticamente, ajuste `detectar_idioma_sistema()`). No hace falta nada más para los botones propios de wxWidgets (Aceptar/Cancelar): la calculadora busca el idioma de wx por su código y `setup.py` incluye en el ejecutable el catálogo de wxWidgets de cada idioma de `IDIOMAS`.
 4. Ejecute las pruebas: `tests/test_i18n.py` comprueba que el catálogo cubra **todos** los textos del programa, que los marcadores coincidan y que wxWidgets conozca el idioma y traiga su catálogo.
 
 ---

@@ -25,8 +25,8 @@ import multiprocessing
 import threading
 from dataclasses import replace
 
-import serializacion
-from i18n import idioma_actual, tr
+from nucleo import serializacion
+from nucleo.i18n import idioma_actual, tr
 
 
 class ErrorCalculo(Exception):
@@ -35,9 +35,9 @@ class ErrorCalculo(Exception):
 
 def _servir(conexion, fabrica):
     """Bucle del proceso hijo: recibe (método, argumentos, idioma) y responde."""
-    import i18n
+    from nucleo import i18n
     if fabrica is None:
-        from puente import CoreMatematico as fabrica
+        from nucleo.puente import CoreMatematico as fabrica
     nucleo = fabrica()
     while True:
         try:

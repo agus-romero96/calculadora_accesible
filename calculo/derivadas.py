@@ -26,7 +26,7 @@ from sympy import Dummy, Symbol
 
 from calculo.pasos import (PasoCalculo, agrupa_semejantes, como_potencia, entre_parentesis as _p, forma_final,
                            multiplica_numeros, suma_texto, texto)
-from i18n import N_, tr
+from nucleo.i18n import N_, tr
 
 
 class Regla(NamedTuple):
