@@ -131,7 +131,12 @@ class ProcesoCalculo:
         return valor
 
     def cancelar(self):
-        """Detiene el cálculo en curso (el proceso entero) y deja otro listo para el siguiente."""
+        """
+        Detiene el cálculo en curso (el proceso entero) y deja otro listo para el siguiente.
+        Es síncrono (espera a que el proceso termine): la interfaz lo llama desde un hilo aparte
+        para no congelarse. Con el cerrojo, un calcular() que llegue mientras tanto espera al
+        proceso nuevo en lugar de usar el que se está deteniendo.
+        """
         with self._cerrojo:
             self._detener()
             self._soltar_conexion()

@@ -4,7 +4,7 @@ En este caso, las cuentas y Queda). Una sola operación: se reconoce el tipo de 
 se aplica su método, como Integrar elige entre partes, sustitución o fracciones parciales.
 
   1. Lectura: y', y'', dy/dx, d2y/dx2 y y(x); condiciones iniciales opcionales separadas por
-     comas o punto y coma (y' = 2*x*y, y(0) = 1).
+     comas, punto y coma o saltos de línea (y' = 2*x*y, y(0) = 1).
   2. Planteamiento: el orden de la ecuación y, si hace falta, el despeje de y'.
   3. El método:
        - separable, y' = g(x)*h(y): separar las variables, integrar los dos lados (con el paso
@@ -201,14 +201,14 @@ def _mas(coeficiente: Any, variable: Any) -> str:
 # ---------------------------------------------------------
 
 def _partir(entrada: str) -> List[str]:
-    """Separa la ecuación y las condiciones por comas o punto y coma fuera de paréntesis."""
+    """Separa la ecuación y las condiciones por comas, punto y coma o saltos de línea fuera de paréntesis."""
     partes, nivel, actual = [], 0, ""
     for c in entrada:
         if c in "([":
             nivel += 1
         elif c in ")]":
             nivel -= 1
-        if c in ",;" and nivel == 0:
+        if c in ",;\n" and nivel == 0:
             partes.append(actual)
             actual = ""
         else:

@@ -15,7 +15,8 @@ MANUAL DE USUARIO: CALCULADORA CIENTÍFICA ACCESIBLE
            para leerle el resultado paso a paso.
 
 3. ATAJOS DE TECLADO (MEMORIZAR ESTOS)
-   [Ctrl + Enter]     : CALCULAR (Aritmética básica, Ecuaciones, Sistemas).
+   [Ctrl + Enter]     : CALCULAR (Aritmética básica, Ecuaciones, Sistemas,
+                        Ecuaciones diferenciales con y', dy/dx o dx y dy).
    [Ctrl + S]         : SIMPLIFICAR una expresión.
    [Ctrl + F]         : FACTORIZAR un polinomio.
    [Ctrl + D]         : DERIVAR una función.
@@ -37,6 +38,11 @@ MANUAL DE USUARIO: CALCULADORA CIENTÍFICA ACCESIBLE
    [Ctrl + E]         : EXPORTAR el resultado a un archivo.
    [Ctrl + H]         : Ver el HISTORIAL de operaciones.
    [Ctrl + Mayús + P] : Mostrar u ocultar el PASO A PASO.
+   [Alt + Abajo]      : En Resultados, ir al PASO SIGUIENTE del paso a paso.
+   [Alt + Arriba]     : En Resultados, ir al PASO ANTERIOR (o al inicio
+                        del paso actual). Tras el salto, lea la línea con
+                        su lector (en NVDA, NVDA + Flecha arriba). Si no
+                        hay más pasos, el cursor se queda donde estaba.
    [F1]               : Ver esta ayuda.
    [Alt]              : Acceder a la barra de menús.
    Sistemas 2x2 por sustitución, igualación o reducción:
@@ -135,7 +141,10 @@ MANUAL DE USUARIO: CALCULADORA CIENTÍFICA ACCESIBLE
    - Ecuación diferencial: Escriba "y' = 2*x*y" (también vale
      dy/dx). Pulse Ctrl+Mayús+R. Resultado: y = C*exp(x^2).
      Para una condición inicial, escríbala detrás con una coma:
-     "y' = 2*x*y, y(0) = 3" da y = 3*exp(x^2). Primero se dice
+     "y' = 2*x*y, y(0) = 3" da y = 3*exp(x^2). La ecuación, las
+     condiciones y las ecuaciones de un sistema también pueden ir
+     en líneas distintas. Ctrl+Enter reconoce la ecuación
+     diferencial (por y', dy/dx o dx y dy). Primero se dice
      el tipo de ecuación. Si es separable, y' = g(x)*h(y): se
      separan las variables, se integra cada lado con el paso a
      paso de Integrar, se despeja y (la constante C absorbe los
@@ -202,7 +211,8 @@ MANUAL DE USUARIO: CALCULADORA CIENTÍFICA ACCESIBLE
      primer orden.
      Los demás tipos los resuelve SymPy, sin pasos, con una nota.
    - Límite: Escriba 'sin(x)/x'. Pulse Ctrl+L.
-     Variable: x. Tendencia: 0.
+     Tendencia: 0. La variable solo se pregunta si la expresión
+     tiene varias (igual en la Derivada de orden N, Ctrl+Mayús+D).
      Para un límite lateral escriba la tendencia con + o -,
      por ejemplo 0+ (por la derecha) o 0- (por la izquierda).
      Para infinito escriba oo, o -oo para menos infinito.
@@ -250,7 +260,9 @@ MANUAL DE USUARIO: CALCULADORA CIENTÍFICA ACCESIBLE
      le preguntará con cuál desea trabajar. Use las flechas
      para elegir en el diálogo y pulse Enter.
    - ¿Error de Sintaxis? Verifique que cerró todos los paréntesis
-     y que usó '*' entre una variable y una función.
+     y que usó '*' entre una variable y una función. En Derivar,
+     Integrar, Límite y las demás operaciones que piden datos, el
+     error se avisa antes de abrir esos diálogos.
    - ¿Dice que hay un cálculo en curso? Espere a que termine,
      o pulse Cancelar en el diálogo 'Calculando'.
 
@@ -280,7 +292,10 @@ MANUAL DE USUARIO: CALCULADORA CIENTÍFICA ACCESIBLE
                         el resultado actual: puede copiarlo o exportarlo.
      - Alt + U        : Usar entrada: copia la expresión al cuadro de
                         entrada para modificarla y calcular de nuevo.
-     - Suprimir       : Eliminar esa operación del historial.
+     - Ctrl + C       : Copiar el resultado de esa operación sin
+                        cerrar el historial (también Alt + P).
+     - Suprimir       : Eliminar esa operación del historial. Si el
+                        historial queda vacío, el foco pasa a Cerrar.
      - Escape         : Cerrar el historial.
    [Ctrl + Mayús + E] : Exportar todo el historial a un archivo
                         (mismos formatos que un resultado).

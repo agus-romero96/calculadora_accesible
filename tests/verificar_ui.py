@@ -90,14 +90,20 @@ def paso3():  # cancelar: se detiene el proceso que calculaba
     def cancelar():
         check("cancelar: diálogo visible", f._dlg_progreso is not None)
         f._cancelar_calculo()
+        # La interfaz no espera a que se detenga el proceso: eso va en un hilo aparte
+        check("cancelar: el diálogo se cierra al instante", f._dlg_progreso is None)
+        check("cancelar: la detención va en segundo plano", f._hilo_cancelacion is not None)
+        esperar(lambda: not f._hilo_cancelacion.is_alive(), detenido)
+    def detenido():
         check("cancelar: el proceso que calculaba ya no existe", not calculando.is_alive())
         check("cancelar: otro proceso listo", f.proceso.esta_vivo() and f.proceso.pid != calculando.pid)
+        wx.CallLater(300, despues)
     def despues():
         check("cancelar: resultado ignorado", f.output_text.GetValue() == "previo")
         check("cancelar: libre", f._calculo_actual is None and f._dlg_progreso is None)
         check("cancelar: info", f.lbl_info.GetValue().startswith("Cálculo cancelado"))
         paso4()
-    wx.CallLater(1000, cancelar); wx.CallLater(1500, despues)
+    wx.CallLater(1000, cancelar)
 
 
 def paso4():  # excepción inesperada en el cálculo -> error, sin colgarse
@@ -275,12 +281,13 @@ def paso11():  # cada operación del registro pide sus datos y llama a su métod
         "simplificar": ("5x^3", [], None, ("simplificar", ("5x^3",), "la simplificación")),
         "factorizar": ("5x^3", [], None, ("factorizar", ("5x^3",), "la factorización")),
         "derivar": ("5x^3", [], None, ("derivar", ("5x^3", None), "la derivada")),
-        "derivada_n": ("5x^3", ["x", "3"], None, ("derivada_enecima", ("5x^3", "x", 3), "la derivada de orden 3")),
+        # Una sola variable: no se pregunta (solo el orden), y se pasa la detectada
+        "derivada_n": ("5x^3", ["3"], None, ("derivada_enecima", ("5x^3", "x", 3), "la derivada de orden 3")),
         # Integrar una constante: pide la variable
         "integrar": ("5", ["t"], None, ("integrar", ("5", "t"), "la integral")),
         "integral_definida": ("x^2", ["0", "oo"], None,
                               ("integral_definida", ("x^2", None, "0", "oo"), "la integral definida")),
-        "limite": ("sin(x)/x", ["x", "0"], None, ("limite", ("sin(x)/x", "x", "0"), "el límite")),
+        "limite": ("sin(x)/x", ["0"], None, ("limite", ("sin(x)/x", "x", "0"), "el límite")),
         "tangente": ("x^3 - 2x", ["1"], None, ("recta_tangente", ("x^3 - 2x", None, "1"), "la recta tangente")),
         "extremos": ("x^3 - 3x", [], None, ("extremos", ("x^3 - 3x", None), "el estudio de extremos")),
         "implicita": ("x^2 + y^2 = 25", [], None,
@@ -321,6 +328,15 @@ def paso11():  # cada operación del registro pide sus datos y llama a su métod
               llamadas == [("ecuacion", ("2*x + 1 > 7",), "la ecuación")])
         f.input_text.SetValue("x + y = 10\nx - y = 2"); llamadas.clear(); f.on_evaluar_inteligente(None)
         check("Ctrl+Enter: varias líneas siguen siendo un sistema", llamadas[0][0] == "sistema_gauss")
+        f.input_text.SetValue("y' = 2*x*y\ny(0) = 1"); llamadas.clear(); f.on_evaluar_inteligente(None)
+        check("Ctrl+Enter: una ecuación diferencial va a EDO", llamadas[0][0] == "ecuacion_diferencial")
+        # Un error de sintaxis se avisa antes de pedir datos
+        pedidos = []
+        f._pedir_texto = lambda *a, **k: pedidos.append(a)
+        n = len(mensajes)
+        f.input_text.SetValue("sin(x"); llamadas.clear(); f.on_operacion("integral_definida")
+        check("sintaxis: se avisa sin abrir diálogos de datos",
+              llamadas == [] and pedidos == [] and any("sintaxis" in m for m in mensajes[n:]))
     finally:
         f._ejecutar, f._pedir_texto = original_ejecutar, original_pedir
     paso12()

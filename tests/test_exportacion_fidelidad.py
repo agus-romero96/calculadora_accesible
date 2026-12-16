@@ -235,18 +235,17 @@ def test_copiar_despacha_las_representaciones_sin_gui(core):
     assert operadores(ET.fromstring(enviados[-1])).count(',') == 1
 
 
-def test_transporte_portapapeles_con_objeto_wx_sustituido(core):
-    arbol = ast.parse(Path('main.py').read_text(encoding='utf-8-sig'))
-    clase = next(n for n in arbol.body if isinstance(n, ast.ClassDef) and n.name == 'CalculadoraAccesible')
-    funcion = next(n for n in clase.body if isinstance(n, ast.FunctionDef) and n.name == '_poner_en_portapapeles')
-    funcion.decorator_list = []
+def test_transporte_portapapeles_con_objeto_wx_sustituido(core, monkeypatch):
+    # El mecanismo vive en interfaz/portapapeles.py (lo comparten la ventana y el historial)
+    from interfaz import portapapeles
+    import main
     llamadas = []
     clipboard = SimpleNamespace(Open=lambda: True, SetData=lambda objeto: llamadas.append(objeto.texto) or True,
                                 Close=lambda: llamadas.append('cerrado'), Flush=lambda: llamadas.append('persistido'))
-    entorno = {'wx': SimpleNamespace(TheClipboard=clipboard, TextDataObject=lambda s: SimpleNamespace(texto=s))}
-    exec(compile(ast.Module(body=[funcion], type_ignores=[]), 'main.py', 'exec'), entorno)
+    monkeypatch.setattr(portapapeles, 'wx', SimpleNamespace(TheClipboard=clipboard,
+                                                            TextDataObject=lambda s: SimpleNamespace(texto=s)))
     xml = exportar.mathml(core.ecuacion('x^2<=4'))
-    assert entorno['_poner_en_portapapeles'](xml)
+    assert main.CalculadoraAccesible._poner_en_portapapeles(xml)  # la ventana principal lo usa
     assert llamadas == [xml, 'cerrado', 'persistido']
     ET.fromstring(llamadas[0])
 

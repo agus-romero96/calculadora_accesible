@@ -98,7 +98,10 @@ class DialogoCalculo(wx.Dialog):
         sizer.Add(campo, 0, wx.EXPAND | wx.ALL, 10)
 
     def _herramientas(self, sizer):
-        ayuda = wx.StaticText(self, label=tr("Fracción, Raíz cuadrada y Potencia abren formularios. El texto seleccionado se usa como primer dato. Paréntesis agrupa la selección."))
+        ayuda = wx.StaticText(self, label=tr(
+            "Los botones de abajo, incluidos Paréntesis e Insertar expresión, insertan en el primer campo "
+            "y usan el texto seleccionado como primer dato. En los demás campos matemáticos, "
+            "use el menú contextual (Mayús+F10)."))
         ayuda.Wrap(560)
         sizer.Add(ayuda, 0, wx.ALL, 10)
         fila = wx.BoxSizer(wx.HORIZONTAL)
