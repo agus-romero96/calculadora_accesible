@@ -40,35 +40,54 @@ class MotorMatrices:
     def __init__(self, parser_compartido):
         self.parser = parser_compartido
 
+    @staticmethod
+    def _partir_fila(fila: str) -> List[str]:
+        """
+        Las columnas de una fila escrita a mano. Si hay comas, cada columna va entre comas y
+        puede llevar espacios dentro ("x + 1, 2"); las comas dentro de paréntesis o corchetes
+        (los argumentos de una función) no separan columnas. Sin comas, separan los espacios.
+        """
+        if "," not in fila:
+            return fila.split()
+        columnas, actual, nivel = [], [], 0
+        for caracter in fila:
+            if caracter in "([{":
+                nivel += 1
+            elif caracter in ")]}":
+                nivel -= 1
+            if caracter == "," and nivel == 0:
+                columnas.append("".join(actual).strip())
+                actual = []
+            else:
+                actual.append(caracter)
+        columnas.append("".join(actual).strip())
+        # Una coma de más ("1, 2,") no crea una columna vacía, como antes al partir por espacios
+        return [c for c in columnas if c]
+
     def _parsear_matriz_seguro(self, expresion: str) -> sympy.Matrix:
         """
         Convierte texto en objeto Matrix de SymPy.
-        MEJORA ACCESIBLE: Soporta entrada natural (espacios y enters).
+        MEJORA ACCESIBLE: Soporta entrada natural (espacios o comas, y Enter para cada fila).
         """
         if not expresion or not expresion.strip():
             raise ValueError(tr("La expresión está vacía."))
+        matriz = self._leer_matriz(expresion.strip())
+        if matriz.rows == 0 or matriz.cols == 0:
+            # "[]" o "[[]]": sin elementos no hay nada que calcular
+            raise ValueError(tr("La matriz está vacía."))
+        return matriz
 
-        texto = expresion.strip()
-
-        # --- INTENTO 1: Entrada Natural (Tu formato: 1 2 3) ---
+    def _leer_matriz(self, texto: str) -> sympy.Matrix:
+        # --- INTENTO 1: Entrada Natural (1 2 3, o 1, 2, 3; Enter para cada fila) ---
         # Si no empieza con corchete ni 'Matrix', asumimos que es texto plano
         if not texto.startswith("[") and "matrix" not in texto.lower():
             try:
-                # Separamos por líneas (filas)
-                filas_txt = texto.split('\n')
                 matriz_datos = []
-                for fila in filas_txt:
-                    # Limpiamos espacios y separamos por espacio o coma
+                for fila in texto.split('\n'):
                     if not fila.strip():
                         continue
-                    # Reemplazamos comas por espacios por si acaso
-                    nums = fila.replace(',', ' ').split() 
-                    fila_datos = []
-                    for n in nums:
-                        # Convertimos cada pedazo usando el parser para soportar fracciones/raíces
-                        fila_datos.append(self.parser.parsear(n))
-                    matriz_datos.append(fila_datos)
-                
+                    # Cada columna con el parser, para admitir fracciones, raíces y expresiones
+                    matriz_datos.append([self.parser.parsear(n) for n in self._partir_fila(fila)])
                 return sympy.Matrix(matriz_datos)
             except Exception:
                 # Si falla, no pasa nada, intentamos el método clásico
