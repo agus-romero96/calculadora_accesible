@@ -2,10 +2,11 @@
 import pytest
 import wx
 import i18n
+from calculo.taylor import ORDEN_MAXIMO
 from catalogos import leer
 import interfaz_guiada as gui
 import herramientas_matematicas as herramientas
-from formularios_guiados import construir_argumentos, CampoObligatorio
+from formularios_guiados import FORMULARIOS, construir_argumentos, CampoObligatorio
 from test_dialogos_constructores import aplicacion_wx, modal
 
 DATOS = {
@@ -31,9 +32,36 @@ def test_orden_invalido(clave, orden):
         construir_argumentos(clave, **dict(DATOS[clave], orden=orden))
     assert error.value.campo == 'orden'
 
+@pytest.mark.parametrize('clave,orden', [
+    ('derivada_n', '0'),
+    ('taylor', str(ORDEN_MAXIMO + 1)),
+])
+def test_orden_fuera_de_rango(clave, orden):
+    with pytest.raises(CampoObligatorio) as error:
+        construir_argumentos(clave, **dict(DATOS[clave], orden=orden))
+    assert error.value.campo == 'orden'
+
+@pytest.mark.parametrize('entrada', ['x^2 + y^2', 'x = y = 1'])
+def test_implicita_exige_un_solo_signo_igual(entrada):
+    with pytest.raises(CampoObligatorio) as error:
+        construir_argumentos('implicita', expresion=entrada)
+    assert error.value.campo == 'expresion'
+
 @pytest.mark.parametrize('clave,orden', [('derivada_n', '1'), ('derivada_n', '16'), ('taylor', '0'), ('taylor', '15')])
 def test_fronteras_del_motor(clave, orden):
     assert construir_argumentos(clave, **dict(DATOS[clave], orden=orden))[2] == int(orden)
+
+@pytest.mark.parametrize('clave', list(FORMULARIOS))
+def test_menu_matematico_solo_en_campos_matematicos(aplicacion_wx, clave):
+    dialogo = gui.DialogoCalculo(None, clave)
+    try:
+        for definicion in FORMULARIOS[clave].campos:
+            if definicion.opciones:
+                continue
+            control = dialogo.campos[definicion.clave]
+            assert bool(getattr(control, '_menu_matematico', False)) is definicion.admite_menu_matematico
+    finally:
+        dialogo.Destroy()
 
 @pytest.mark.parametrize('clave', DATOS)
 def test_resultado_e_historial_compartidos(core, tmp_path, clave):
@@ -121,7 +149,11 @@ def test_catalogo_foco_navegacion_y_traducciones(aplicacion_wx, monkeypatch, idi
                 assert wx.Window.FindFocus() == previo
             campo.SetValue('x+1')
             campo.SetSelection(0, 3)
-            gui.insertar_constructor(dialogo, campo, 'catalogo')
+            boton = next(
+                c for c in dialogo.GetChildren()
+                if isinstance(c, wx.Button) and c.GetLabel() == i18n.tr('Insertar expresión...')
+            )
+            boton.GetEventHandler().ProcessEvent(wx.CommandEvent(wx.EVT_BUTTON.typeId, boton.GetId()))
             assert campo.GetValue() == ('x+1' if cancelar else 'sin(x+1)')
             assert campo.GetSelection() == ((0, 3) if cancelar else (8, 8))
             assert wx.Window.FindFocus() == campo

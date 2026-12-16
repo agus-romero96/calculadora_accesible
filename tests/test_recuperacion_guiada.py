@@ -2,8 +2,10 @@
 from types import SimpleNamespace
 
 import pytest
+import sympy
 import wx
 
+import i18n
 import interfaz_guiada as gui
 from main import CalculadoraAccesible
 from proceso_calculo import ProcesoCalculo
@@ -24,6 +26,7 @@ def aplicacion_wx():
     ('tangente', {'expresion': 'x^2', 'variable': 'x', 'punto': ' '}, 'punto'),
     ('extremos', {'expresion': 'x^3', 'variable': ' '}, 'variable'),
     ('implicita', {'expresion': ' '}, 'expresion'),
+    ('implicita', {'expresion': 'x^2 + y^2'}, 'expresion'),
     ('ecuacion', {'expresion': ' 2*x+1 '}, 'expresion'),
     ('derivar', {'expresion': ' x^2 ', 'variable': ' '}, 'variable'),
     ('limite', {'expresion': ' t^2 ', 'variable': 't', 'tendencia': ' ', 'direccion': 2}, 'tendencia'),
@@ -46,7 +49,8 @@ def test_error_local_mantiene_formulario_y_foco(aplicacion_wx, monkeypatch, clav
         mensajes.append((texto, dialogo.IsModal()))
 
         def cancelar():
-            estados.append((dialogo.obtener_valores(), wx.Window.FindFocus()))
+            control = dialogo.campos[campo]
+            estados.append((dialogo.obtener_valores(), wx.Window.FindFocus(), control.GetSelection()))
             dialogo.EndModal(wx.ID_CANCEL)
 
         wx.CallAfter(cancelar)
@@ -54,8 +58,11 @@ def test_error_local_mantiene_formulario_y_foco(aplicacion_wx, monkeypatch, clav
     monkeypatch.setattr(wx, 'MessageBox', mensaje)
     try:
         assert modal(dialogo, lambda: dialogo._aceptar(None)) == wx.ID_CANCEL
+        etiqueta = next(c.etiqueta for c in gui.FORMULARIOS[clave].campos if c.clave == campo)
         assert len(mensajes) == 1 and mensajes[0][1]
-        assert estados == [(valores, dialogo.campos[campo])]
+        assert mensajes[0][0].startswith(i18n.tr(etiqueta) + '\n')
+        esperado_sel = (0, len(valores[campo])) if valores[campo] else (0, 0)
+        assert estados == [(valores, dialogo.campos[campo], esperado_sel)]
         assert dialogo.argumentos is None
     finally:
         dialogo.Destroy()
@@ -259,7 +266,13 @@ def test_error_del_proceso_recupera_datos_y_permite_corregir_o_cancelar(
         else:
             resultado, = padre.resultados
             assert not resultado.es_error
-            if esperado is not None:
+            if clave == 'extremos':
+                assert resultado.valor['criticos'] == sympy.S.EmptySet
+                assert resultado.valor['maximos'] == []
+                assert resultado.valor['minimos'] == []
+                assert resultado.valor['crece'] == sympy.S.Reals
+                assert resultado.valor['decrece'] == sympy.S.EmptySet
+            else:
                 assert str(resultado.valor) == esperado
             assert padre.focos == [(padre.output_text, 0)]
     finally:

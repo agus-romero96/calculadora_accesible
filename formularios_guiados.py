@@ -6,13 +6,21 @@ from puente import OPERACION
 from calculo.taylor import ORDEN_MAXIMO
 
 
+TIPOS_MATEMATICOS = frozenset({"expresion", "ecuacion", "punto"})
+TIPOS_VALIDOS = TIPOS_MATEMATICOS | frozenset({"variable", "orden", "selector"})
+
+
 @dataclass(frozen=True)
 class CampoGuiado:
     clave: str
     etiqueta: str
     inicial: str | int = ""
     opciones: tuple = ()
-    tipo: str = "texto"
+    tipo: str = "expresion"
+
+    @property
+    def admite_menu_matematico(self) -> bool:
+        return not self.opciones and self.tipo in TIPOS_MATEMATICOS
 
 
 @dataclass(frozen=True)
@@ -32,23 +40,24 @@ class FormularioGuiado:
         return tuple(campo.clave for campo in self.campos if not campo.opciones)
 
 
-EXPRESION = CampoGuiado("expresion", N_("Expresión matemática:"))
-FUNCION = CampoGuiado("expresion", N_("Función:"))
-VARIABLE = CampoGuiado("variable", N_("Variable:"), "x")
-VARIABLE_INTEGRACION = CampoGuiado("variable", N_("Variable de integración:"), "x")
+EXPRESION = CampoGuiado("expresion", N_("Expresión matemática:"), tipo="expresion")
+FUNCION = CampoGuiado("expresion", N_("Función:"), tipo="expresion")
+VARIABLE = CampoGuiado("variable", N_("Variable:"), "x", tipo="variable")
+VARIABLE_INTEGRACION = CampoGuiado("variable", N_("Variable de integración:"), "x", tipo="variable")
 
 _FORMULARIOS = (
     FormularioGuiado("ecuacion", N_("Resolver ecuación"),
         N_("Encuentre el valor de la incógnita. Ejemplo: 2*x + 3 = 7."),
-        (CampoGuiado("expresion", N_("Ecuación:")),)),
+        (CampoGuiado("expresion", N_("Ecuación:"), tipo="ecuacion"),)),
     FormularioGuiado("derivar", N_("Calcular derivada"),
         N_("Obtenga la derivada de una función. Ejemplo: x^2 + 3*x."),
         (FUNCION, VARIABLE)),
     FormularioGuiado("limite", N_("Calcular límite"),
         N_("Estudie una función cerca de un valor. Ejemplo: sin(x)/x, cuando x tiende a 0."),
         (FUNCION, VARIABLE,
-         CampoGuiado("tendencia", N_("Valor de tendencia (por ejemplo: 0, 2, infinito):")),
-         CampoGuiado("direccion", N_("Dirección:"), 0, (N_("Bilateral"), N_("Izquierda"), N_("Derecha"))))),
+         CampoGuiado("tendencia", N_("Valor de tendencia (por ejemplo: 0, 2, infinito):"), tipo="punto"),
+         CampoGuiado("direccion", N_("Dirección:"), 0,
+                     (N_("Bilateral"), N_("Izquierda"), N_("Derecha")), tipo="selector"))),
     FormularioGuiado("evaluar", N_("Evaluar"),
         N_("Calcule el valor de una expresión. Ejemplo: 2 + 3*4."), (EXPRESION,)),
     FormularioGuiado("simplificar", N_("Simplificar"),
@@ -61,20 +70,23 @@ _FORMULARIOS = (
     FormularioGuiado("integral_definida", N_("Integral definida"),
         N_("Calcule una integral entre dos valores. Ejemplo: x, respecto de x, desde 0 hasta 2."),
         (FUNCION, VARIABLE_INTEGRACION,
-         CampoGuiado("inferior", N_("Límite inferior:")),
-         CampoGuiado("superior", N_("Límite superior:")))),
+         CampoGuiado("inferior", N_("Límite inferior:"), tipo="punto"),
+         CampoGuiado("superior", N_("Límite superior:"), tipo="punto"))),
     FormularioGuiado("derivada_n", N_("Derivada de orden N"),
         N_("Derive varias veces. Ejemplo: x^4, variable x, orden 3."),
-        (FUNCION, VARIABLE, CampoGuiado("orden", N_("Orden de la derivada (entero, mínimo 1):"), "1", tipo="orden"))),
+        (FUNCION, VARIABLE,
+         CampoGuiado("orden", N_("Orden de la derivada (entero, mínimo 1):"), "2", tipo="orden"))),
     FormularioGuiado("tangente", N_("Recta tangente y normal"),
         N_("Calcule las rectas en un punto. Ejemplo: x^2, variable x, punto 1."),
-        (FUNCION, VARIABLE, CampoGuiado("punto", N_("Punto de tangencia (por ejemplo: 1, 1/2):"), tipo="punto"))),
+        (FUNCION, VARIABLE,
+         CampoGuiado("punto", N_("Punto de tangencia (por ejemplo: 1, 1/2):"), tipo="punto"))),
     FormularioGuiado("extremos", N_("Extremos y crecimiento"),
         N_("Estudie los extremos y el crecimiento. Ejemplo: x^3 - 3*x, variable x."),
         (FUNCION, VARIABLE)),
     FormularioGuiado("taylor", N_("Polinomio de Taylor"),
         N_("Aproxime una función cerca de un punto. Ejemplo: exp(x), variable x, orden 3, punto 0."),
-        (FUNCION, VARIABLE, CampoGuiado("orden", N_("Orden del polinomio (entero de 0 a 15):"), "3", tipo="orden"),
+        (FUNCION, VARIABLE,
+         CampoGuiado("orden", N_("Orden del polinomio (entero de 0 a 15):"), "3", tipo="orden"),
          CampoGuiado("punto", N_("Punto de expansión (por ejemplo: 0, pi/2):"), "0", tipo="punto"))),
     FormularioGuiado("implicita", N_("Derivada implícita"),
         N_("Derive una ecuación con dos variables. Ejemplo: x^2 + y^2 = 25."),
@@ -92,7 +104,7 @@ class CampoObligatorio(ValueError):
 
 
 def construir_argumentos(clave, expresion, variable="x", tendencia="", direccion=0,
-                        inferior="", superior="", orden="", punto=""):
+                         inferior="", superior="", orden="", punto=""):
     """Comprueba datos obligatorios y adapta su orden; el núcleo interpreta la matemática."""
     if clave not in FORMULARIOS:
         raise ValueError(clave)
@@ -114,6 +126,8 @@ def construir_argumentos(clave, expresion, variable="x", tendencia="", direccion
             raise CampoObligatorio("orden", tr("El orden debe estar entre 0 y {maximo}.", maximo=ORDEN_MAXIMO))
     if clave == "ecuacion" and not any(signo in datos["expresion"] for signo in "=<>≤≥"):
         raise CampoObligatorio("expresion", tr("Escriba una ecuación o inecuación con un signo =, <, >, <= o >= (ej: 2*x + 1 = 7)."))
+    if clave == "implicita" and datos["expresion"].count("=") != 1:
+        raise CampoObligatorio("expresion", tr("Escriba una ecuación con un signo = entre las dos variables (ej: x^2 + y^2 = 25)."))
     if clave == "limite":
         if direccion not in (0, 1, 2):
             raise ValueError(direccion)

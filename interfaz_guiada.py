@@ -91,9 +91,10 @@ class DialogoCalculo(wx.Dialog):
             campo.SetSelection(definicion.inicial)
             self.selectores[definicion.clave] = campo
         else:
-            campo = wx.TextCtrl(self, value=definicion.inicial, name=etiqueta)
+            campo = wx.TextCtrl(self, value=str(definicion.inicial), name=etiqueta)
             self.campos[definicion.clave] = campo
-            instalar_menu(self, campo)
+            if definicion.admite_menu_matematico:
+                instalar_menu(self, campo)
         sizer.Add(campo, 0, wx.EXPAND | wx.ALL, 10)
 
     def _herramientas(self, sizer):
@@ -127,7 +128,10 @@ class DialogoCalculo(wx.Dialog):
         except CampoObligatorio as error:
             etiqueta = next(c.etiqueta for c in FORMULARIOS[self.clave].campos if c.clave == error.campo)
             wx.MessageBox(tr(etiqueta) + "\n" + str(error), tr("Datos del cálculo"), wx.OK | wx.ICON_INFORMATION, parent=self)
-            self.campos[error.campo].SetFocus()
+            control = self.campos.get(error.campo) or self.selectores[error.campo]
+            control.SetFocus()
+            if isinstance(control, wx.TextCtrl) and control.GetValue():
+                control.SelectAll()
             return
         self.EndModal(wx.ID_OK)
 
