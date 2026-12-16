@@ -48,10 +48,14 @@ class MotorSistemasClasicos:
                     derecha = self.parser.parsear(partes[1]).doit()
                 else:
                     izquierda, derecha = self.parser.parsear(txt).doit(), sympy.S.Zero
-                if not sympy.Poly(izquierda - derecha).is_linear:
+                diferencia = sympy.expand(izquierda - derecha)
+                # x - x = 0 o 0 = 5 se reducen a un número: no hay generadores para Poly, y un número
+                # no impide que el sistema sea lineal (se explica como identidad o como imposible)
+                if diferencia.free_symbols and not sympy.Poly(diferencia).is_linear:
                     raise ValueError(tr("La ecuación '{txt}' no es lineal.", txt=txt))
                 ecuaciones.append((izquierda, derecha))
-                todas.update((izquierda - derecha).free_symbols)
+                # Las de los dos lados por separado: en x = x la incógnita se anula al restar, pero existe
+                todas.update(izquierda.free_symbols | derecha.free_symbols)
             except Exception as e:
                 raise ValueError(tr("Error de sintaxis en '{txt}': {e}", txt=txt, e=str(e)))
         return ecuaciones, sorted(todas, key=lambda s: s.name)
@@ -69,9 +73,31 @@ class MotorSistemasClasicos:
             partes=tr("la ecuación es {ecuacion}, con una sola incógnita, {variable}.",
                       ecuacion=f"{escrita or texto(izquierda)} = {derecha_escrita or texto(derecha)}",
                       variable=variable),
-            calculo=tuple(lineas),
+            calculo=tuple(lineas) or (tr("{variable} ya está despejada.", variable=variable),),
             queda=f"{variable} = {texto(valor)}")
         return paso, valor
+
+    def _paso_hallar_en_ecuacion(self, ecs: List[Ecuacion], conocida: sympy.Symbol, valor: Any,
+                                 buscada: sympy.Symbol) -> Tuple[PasoCalculo, Any]:
+        """Hallar buscada sustituyendo conocida = valor en la primera ecuación original que contiene buscada."""
+        i = next(k for k, e in enumerate(ecs) if self._coeficiente(e, buscada) != 0)
+        izq, der = ecs[i]
+        escrita = sustituir(izq, {conocida: valor}) if izq.has(conocida) else texto(izq)
+        derecha_escrita = sustituir(der, {conocida: valor}) if der.has(conocida) else texto(der)
+        lineas, valor_buscada = despejar(sin_evaluar(izq, {conocida: valor}), sin_evaluar(der, {conocida: valor}),
+                                         buscada, escrita, derecha_escrita)
+        if izq.has(conocida) or der.has(conocida):
+            lineas = [tr("Sustituimos {conocida} = {valor}: {ecuacion}.", conocida=conocida, valor=texto(valor),
+                         ecuacion=f"{escrita} = {derecha_escrita}")] + lineas
+        paso = PasoCalculo(
+            tr("Hallar {variable}", variable=buscada),
+            regla=tr("con una incógnita ya conocida, se sustituye su valor en una de las ecuaciones originales y se "
+                     "despeja la otra."),
+            partes=tr("{conocida} = {valor} y la ecuación {i} es {ecuacion}.", conocida=conocida, valor=texto(valor),
+                      i=i + 1, ecuacion=ecuacion_texto(izq, der)),
+            calculo=tuple(lineas) or (tr("{variable} ya está despejada.", variable=buscada),),
+            queda=f"{buscada} = {texto(valor_buscada)}")
+        return paso, valor_buscada
 
     def _paso_hallar(self, variable: sympy.Symbol, expresion: Any, conocida: sympy.Symbol, valor_conocido: Any,
                      de_donde: str) -> Tuple[PasoCalculo, Any]:
@@ -100,12 +126,37 @@ class MotorSistemasClasicos:
     def _coeficiente(ecuacion: Ecuacion, variable: sympy.Symbol) -> Any:
         return sympy.expand(ecuacion[0] - ecuacion[1]).coeff(variable)
 
+    def _incognitas(self, ecuacion: Ecuacion, x: sympy.Symbol, y: sympy.Symbol) -> List[sympy.Symbol]:
+        """Las incógnitas que de verdad aparecen en la ecuación (coeficiente distinto de 0)."""
+        return [v for v in (x, y) if self._coeficiente(ecuacion, v) != 0]
+
     # --- Métodos ---
 
+    def _por_separado(self, ecs: List[Ecuacion], x: sympy.Symbol, y: sympy.Symbol) -> Tuple[List[PasoCalculo], Dict]:
+        """y = 3 y x = 2: cada ecuación tiene una sola incógnita, distinta: se resuelve cada una por separado."""
+        (v1,), (v2,) = (self._incognitas(e, x, y) for e in ecs)
+        pasos = [PasoCalculo(
+            tr("Una incógnita en cada ecuación"),
+            regla=tr("si cada ecuación tiene una sola incógnita, y no es la misma en las dos, cada ecuación da "
+                     "directamente el valor de su incógnita: no hace falta sustituir, igualar ni sumar ecuaciones."),
+            partes=tr("la ecuación 1, {e1}, solo tiene {v1}, y la ecuación 2, {e2}, solo tiene {v2}.",
+                      e1=ecuacion_texto(*ecs[0]), v1=v1, e2=ecuacion_texto(*ecs[1]), v2=v2),
+            calculo=(tr("Se resuelve cada ecuación por separado."),),
+            # Con punto y coma: "da y y la ecuación 2" se leería mal con una incógnita llamada y
+            queda=tr("de la ecuación 1 sale {v1}; de la ecuación 2, {v2}", v1=v1, v2=v2))]
+        solucion = {}
+        for (izq, der), v in zip(ecs, (v1, v2)):
+            paso, solucion[v] = self._paso_resolver(izq, der, v)
+            pasos.append(paso)
+        return pasos, {x: solucion[x], y: solucion[y]}
+
     def _sustitucion(self, ecs: List[Ecuacion], x: sympy.Symbol, y: sympy.Symbol) -> Tuple[List[PasoCalculo], Dict]:
-        # Se despeja la incógnita con coeficiente 1 o -1, si la hay: así no aparecen fracciones
-        candidatos = [(0, x), (0, y), (1, x), (1, y)]
-        elegido = next((c for c in candidatos if abs(self._coeficiente(ecs[c[0]], c[1])) == 1), candidatos[0])
+        # Solo se despeja una incógnita que aparece en su ecuación (coeficiente distinto de 0). Primero, en una
+        # ecuación con una sola incógnita (su despeje ya es su valor); si no, con coeficiente 1 o -1, así no
+        # aparecen fracciones; si no, la primera que aparezca.
+        candidatos = [c for c in [(0, x), (0, y), (1, x), (1, y)] if self._coeficiente(ecs[c[0]], c[1]) != 0]
+        sola = next((c for c in candidatos if len(self._incognitas(ecs[c[0]], x, y)) == 1), None)
+        elegido = sola or next((c for c in candidatos if abs(self._coeficiente(ecs[c[0]], c[1])) == 1), candidatos[0])
         i, var = elegido
         otra_var = y if var == x else x
         j = 1 - i
@@ -113,15 +164,18 @@ class MotorSistemasClasicos:
 
         lineas, despeje = despejar(izq, der, var)
         coef = self._coeficiente(ecs[i], var)
-        motivo = (tr(", porque su coeficiente es {c} y así no aparecen fracciones", c=texto(coef))
-                  if abs(coef) == 1 else "")
+        if sola:
+            motivo = tr(", porque es la única incógnita de esa ecuación y su despeje da directamente su valor")
+        else:
+            motivo = (tr(", porque su coeficiente es {c} y así no aparecen fracciones", c=texto(coef))
+                      if abs(coef) == 1 else "")
         pasos = [PasoCalculo(
             tr("Despejar {variable} en la ecuación {i}", variable=var, i=i + 1),
             regla=tr("en el método de sustitución se despeja una incógnita en una de las ecuaciones y se sustituye "
                      "en la otra, que queda con una sola incógnita."),
             partes=tr("elegimos la ecuación {i}, {ecuacion}, y despejamos {variable}{motivo}.", i=i + 1,
                       ecuacion=ecuacion_texto(izq, der), variable=var, motivo=motivo),
-            calculo=tuple(lineas),
+            calculo=tuple(lineas) or (tr("{variable} ya está despejada.", variable=var),),
             queda=f"{var} = {texto(despeje)}")]
 
         escrita = sustituir(izq2, {var: despeje}) if izq2.has(var) else texto(izq2)
@@ -138,15 +192,23 @@ class MotorSistemasClasicos:
 
         paso, valor = self._paso_resolver(nueva_izq, nueva_der, otra_var, escrita, derecha_escrita)
         pasos.append(paso)
-        paso, valor_var = self._paso_hallar(var, despeje, otra_var, valor, tr("el despeje del paso 1 es"))
-        pasos.append(paso)
+        if despeje.has(otra_var):
+            paso, valor_var = self._paso_hallar(var, despeje, otra_var, valor, tr("el despeje del paso 1 es"))
+            pasos.append(paso)
+        else:
+            valor_var = despeje  # el despeje ya era su valor (paso 1): no hay nada que sustituir
         return pasos, {x: valor if otra_var == x else valor_var, y: valor if otra_var == y else valor_var}
 
     def _igualacion(self, ecs: List[Ecuacion], x: sympy.Symbol, y: sympy.Symbol) -> Tuple[List[PasoCalculo], Dict]:
-        # Se despeja en las dos la incógnita con más coeficientes 1 o -1
+        # Se despeja en las dos una incógnita que aparezca en las dos (no se puede despejar la que tiene
+        # coeficiente 0); si son las dos, la que tenga más coeficientes 1 o -1
         def comodos(v):
             return sum(abs(self._coeficiente(e, v)) == 1 for e in ecs)
-        var = x if comodos(x) >= comodos(y) else y
+        en_las_dos = [v for v in (x, y) if all(self._coeficiente(e, v) != 0 for e in ecs)]
+        if len(en_las_dos) == 2:
+            var = x if comodos(x) >= comodos(y) else y
+        else:
+            var = en_las_dos[0]
         otra_var = y if var == x else x
 
         pasos: List[PasoCalculo] = []
@@ -173,11 +235,42 @@ class MotorSistemasClasicos:
             queda=igualdad))
         paso, valor = self._paso_resolver(despejes[0], despejes[1], otra_var)
         pasos.append(paso)
-        paso, valor_var = self._paso_hallar(var, despejes[0], otra_var, valor, tr("el despeje de la ecuación 1 es"))
-        pasos.append(paso)
+        if despejes[0].has(otra_var):
+            paso, valor_var = self._paso_hallar(var, despejes[0], otra_var, valor, tr("el despeje de la ecuación 1 es"))
+            pasos.append(paso)
+        else:
+            valor_var = despejes[0]  # la ecuación 1 solo tenía esa incógnita: su despeje ya era su valor
         return pasos, {x: valor if otra_var == x else valor_var, y: valor if otra_var == y else valor_var}
 
+    def _reduccion_ya_eliminada(self, ecs: List[Ecuacion], x: sympy.Symbol, y: sympy.Symbol, k: int,
+                                eliminada: sympy.Symbol) -> Tuple[List[PasoCalculo], Dict]:
+        """
+        Una ecuación ya no tiene una incógnita (2*y = 4 junto a 3*x + 2*y = 10): esa incógnita ya
+        está eliminada en ella. Multiplicar para igualar un coeficiente 0 daría mcm 0 o 0/0.
+        """
+        queda_var = y if eliminada == x else x
+        izq, der = ecs[k]
+        pasos = [PasoCalculo(
+            tr("Elegir la incógnita que se elimina"),
+            regla=tr("en el método de reducción se combinan las ecuaciones para que desaparezca una incógnita. Si una "
+                     "ecuación ya no tiene una de las incógnitas, en ella ya está eliminada: no hace falta multiplicar "
+                     "ni sumar."),
+            partes=tr("en la ecuación {i}, {ecuacion}, no aparece {variable} (su coeficiente es 0).", i=k + 1,
+                      ecuacion=ecuacion_texto(izq, der), variable=eliminada),
+            calculo=(tr("La ecuación {i} solo tiene {variable}: se resuelve directamente.", i=k + 1, variable=queda_var),),
+            queda=ecuacion_texto(izq, der))]
+        paso, valor = self._paso_resolver(izq, der, queda_var)
+        pasos.append(paso)
+        paso, valor_elim = self._paso_hallar_en_ecuacion(ecs, queda_var, valor, eliminada)
+        pasos.append(paso)
+        solucion = {eliminada: valor_elim, queda_var: valor}
+        return pasos, {x: solucion[x], y: solucion[y]}
+
     def _reduccion(self, ecs: List[Ecuacion], x: sympy.Symbol, y: sympy.Symbol) -> Tuple[List[PasoCalculo], Dict]:
+        # Si una ecuación ya no tiene una incógnita, no hay nada que eliminar en ella
+        falta = next(((k, v) for k, e in enumerate(ecs) for v in (x, y) if self._coeficiente(e, v) == 0), None)
+        if falta:
+            return self._reduccion_ya_eliminada(ecs, x, y, *falta)
         normales = [normalizada(izq, der, [x, y]) for izq, der in ecs]
         pasos: List[PasoCalculo] = []
         if any(ecuacion_texto(*n) != ecuacion_texto(*e) for n, e in zip(normales, ecs)):
@@ -253,21 +346,9 @@ class MotorSistemasClasicos:
         paso, valor = self._paso_resolver(suma_izq, suma_der, queda_var)
         pasos.append(paso)
 
-        # La otra incógnita, sustituyendo en la ecuación 1 original
-        izq, der = ecs[0]
-        escrita = sustituir(izq, {queda_var: valor}) if izq.has(queda_var) else texto(izq)
-        derecha_escrita = sustituir(der, {queda_var: valor}) if der.has(queda_var) else texto(der)
-        lineas, valor_elim = despejar(sin_evaluar(izq, {queda_var: valor}), sin_evaluar(der, {queda_var: valor}),
-                                      eliminada, escrita, derecha_escrita)
-        pasos.append(PasoCalculo(
-            tr("Hallar {variable}", variable=eliminada),
-            regla=tr("con una incógnita ya conocida, se sustituye su valor en una de las ecuaciones originales y se "
-                     "despeja la otra."),
-            partes=tr("{conocida} = {valor} y la ecuación 1 es {ecuacion}.", conocida=queda_var, valor=texto(valor),
-                      ecuacion=ecuacion_texto(izq, der)),
-            calculo=(tr("Sustituimos {conocida} = {valor}: {ecuacion}.", conocida=queda_var, valor=texto(valor),
-                        ecuacion=f"{escrita} = {derecha_escrita}"),) + tuple(lineas),
-            queda=f"{eliminada} = {texto(valor_elim)}"))
+        # La otra incógnita, sustituyendo en una ecuación original que la contenga
+        paso, valor_elim = self._paso_hallar_en_ecuacion(ecs, queda_var, valor, eliminada)
+        pasos.append(paso)
         solucion = {eliminada: valor_elim, queda_var: valor}
         return pasos, {x: solucion[x], y: solucion[y]}
 
@@ -298,6 +379,40 @@ class MotorSistemasClasicos:
             calculo=tuple(lineas),
             queda=tr("sin solución") if incompatible else tr("infinitas soluciones"))
 
+    def _paso_sin_incognitas(self, ecs: List[Ecuacion], x: sympy.Symbol, y: sympy.Symbol,
+                             incompatible: bool) -> PasoCalculo:
+        """Una ecuación que se reduce a un número (x - x = 0, 0 = 5): identidad o igualdad imposible."""
+        lineas = []
+        for i, e in enumerate(ecs, 1):
+            if self._incognitas(e, x, y):
+                continue
+            numero = normalizada(*e, [x, y])[1]
+            if numero == 0:
+                lineas.append(tr("Ecuación {i}: {ecuacion}. Al pasar todo a un lado no queda ninguna incógnita: 0 = 0, "
+                                 "que se cumple siempre (es una identidad) y no pone ninguna condición.", i=i,
+                                 ecuacion=ecuacion_texto(*e)))
+            else:
+                lineas.append(tr("Ecuación {i}: {ecuacion}. Al pasar todo a un lado no queda ninguna incógnita: "
+                                 "0 = {numero}, que es imposible.", i=i, ecuacion=ecuacion_texto(*e),
+                                 numero=texto(numero)))
+        restantes = [(i, e) for i, e in enumerate(ecs, 1) if self._incognitas(e, x, y)]
+        if incompatible:
+            lineas.append(tr("Una ecuación imposible basta: el sistema no tiene solución."))
+        elif restantes:
+            i, e = restantes[0]
+            lineas.append(tr("Solo queda la ecuación {i}, {ecuacion}: una sola ecuación con dos incógnitas tiene "
+                             "infinitas soluciones (todos los puntos de esa recta).", i=i, ecuacion=ecuacion_texto(*e)))
+        else:
+            lineas.append(tr("Ninguna ecuación pone condiciones: cualquier valor de {x} y de {y} es solución.", x=x, y=y))
+        return PasoCalculo(
+            tr("Ecuaciones sin incógnitas"),
+            regla=tr("si al pasar todo a un lado no queda ninguna incógnita, la ecuación es una igualdad entre números: "
+                     "si es cierta (0 = 0) se cumple siempre y no pone condiciones; si es falsa (0 = 5), ningún valor "
+                     "la cumple y el sistema no tiene solución."),
+            partes=tr("las ecuaciones son {ecuaciones}.", ecuaciones="; ".join(ecuacion_texto(*e) for e in ecs)),
+            calculo=tuple(lineas),
+            queda=tr("sin solución") if incompatible else tr("infinitas soluciones"))
+
     # --- Fachada ---
 
     def ExplicarSistemaClasico(self, lista_ecuaciones: List[str], metodo_preferido: str = "sustitucion") -> str:
@@ -320,25 +435,37 @@ class MotorSistemasClasicos:
                 ]), None, False
 
             x, y = variables
-            A, B = sympy.linear_eq_to_matrix([sympy.Eq(i, d) for i, d in ecs], variables)
+            # Como expresiones "izquierda - derecha = 0": Eq(x, x) se evaluaría a True y no es una ecuación
+            A, B = sympy.linear_eq_to_matrix([i - d for i, d in ecs], variables)
             encabezado = [tr("MÉTODO: {metodo}", metodo=tr(self.NOMBRES_METODO[metodo_preferido])),
                           tr("Sistema 2x2 con las incógnitas {variables}:", variables=f"{x}, {y}")]
             encabezado += [tr("Ecuación {n}: {ecuacion}", n=n, ecuacion=ecuacion_texto(*e)) for n, e in enumerate(ecs, 1)]
 
             if A.det() == 0:
                 incompatible = A.rank() < A.row_join(B).rank()
-                resultado = (tr("Sin solución: SISTEMA INCOMPATIBLE (las rectas son paralelas).") if incompatible else
-                             tr("Infinitas soluciones: SISTEMA INDETERMINADO (las dos ecuaciones son la misma recta)."))
-                pasos = [self._paso_sin_solucion_unica(ecs, x, y, incompatible)]
+                if any(not self._incognitas(e, x, y) for e in ecs):
+                    # x - x = 0 o 0 = 5: no son rectas, sino una igualdad entre números
+                    resultado = (tr("Sin solución: SISTEMA INCOMPATIBLE (una ecuación es imposible).") if incompatible
+                                 else tr("Infinitas soluciones: SISTEMA INDETERMINADO (una ecuación se cumple siempre "
+                                         "y no pone ninguna condición)."))
+                    pasos = [self._paso_sin_incognitas(ecs, x, y, incompatible)]
+                else:
+                    resultado = (tr("Sin solución: SISTEMA INCOMPATIBLE (las rectas son paralelas).") if incompatible else
+                                 tr("Infinitas soluciones: SISTEMA INDETERMINADO (las dos ecuaciones son la misma recta)."))
+                    pasos = [self._paso_sin_solucion_unica(ecs, x, y, incompatible)]
                 texto_final = self._componer([tr("RESULTADO: {valor}", valor=resultado)], encabezado, pasos)
                 return texto_final, (sympy.EmptySet if incompatible else None), False
 
-            metodo = {"sustitucion": self._sustitucion, "igualacion": self._igualacion,
-                      "reduccion": self._reduccion}[metodo_preferido]
-            pasos, solucion = metodo(ecs, x, y)
+            if all(len(self._incognitas(e, x, y)) == 1 for e in ecs):
+                # y = 3 y x = 2: con una incógnita distinta en cada ecuación, no hay nada que combinar
+                pasos, solucion = self._por_separado(ecs, x, y)
+            else:
+                metodo = {"sustitucion": self._sustitucion, "igualacion": self._igualacion,
+                          "reduccion": self._reduccion}[metodo_preferido]
+                pasos, solucion = metodo(ecs, x, y)
 
             # La verdad matemática: la solución de SymPy debe ser la de los pasos
-            verdad = sympy.solve([sympy.Eq(i, d) for i, d in ecs], variables, dict=True)[0]
+            verdad = sympy.solve([i - d for i, d in ecs], variables, dict=True)[0]
             if any(sympy.simplify(solucion[v] - verdad[v]) != 0 for v in variables):
                 solucion = verdad
                 pasos = []

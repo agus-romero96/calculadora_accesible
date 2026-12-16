@@ -96,28 +96,41 @@ def despejar(izquierda: Any, derecha: Any, variable: Symbol, izquierda_escrita: 
     izquierda = _quitar_parentesis(sympy.sympify(izquierda), lineas, izquierda_escrita)
     derecha = _quitar_parentesis(sympy.sympify(derecha), lineas, derecha_escrita)
 
-    con_izq, sin_izq = izquierda.coeff(variable) * variable, izquierda - izquierda.coeff(variable) * variable
-    con_der, sin_der = derecha.coeff(variable) * variable, derecha - derecha.coeff(variable) * variable
-    lado_var = [t for t in _terminos(con_izq)] + [-t for t in _terminos(con_der)]
-    lado_resto = [t for t in _terminos(sin_der)] + [-t for t in _terminos(sin_izq)]
+    # Cada término va a su lado según tenga la incógnita o no. Con coeficientes no numéricos
+    # (sqrt(2)*x + x) SymPy no los junta, así que se separan término a término, sin restar un
+    # coeficiente*variable sin expandir que dejaría términos que no se anulan.
+    con_izq = [t for t in _terminos(izquierda) if t.has(variable)]
+    sin_izq = [t for t in _terminos(izquierda) if not t.has(variable)]
+    con_der = [t for t in _terminos(derecha) if t.has(variable)]
+    sin_der = [t for t in _terminos(derecha) if not t.has(variable)]
+    lado_var = con_izq + [-t for t in con_der]
+    lado_resto = sin_der + [-t for t in sin_izq]
 
-    for termino in _terminos(con_der):
+    for termino in con_der:
         lineas.append(_pasar(termino, tr("izquierda")))
-    for termino in _terminos(sin_izq):
+    for termino in sin_izq:
         lineas.append(_pasar(termino, tr("derecha")))
-    coeficiente = sympy.expand(con_izq - con_der).coeff(variable)
+    coeficiente = sympy.expand(sympy.Add(*lado_var)).coeff(variable)
     if coeficiente == 0:
         raise ValueError(tr("La incógnita {variable} desaparece de la ecuación.", variable=variable))
-    resto = sympy.expand(sin_der - sin_izq)
-    if con_der != 0 or sin_izq != 0:
-        operado = f"{texto(coeficiente * variable)} {relacion} {texto(resto)}"
-        if len(lado_var) == len(_terminos(coeficiente * variable)) and len(lado_resto) == len(_terminos(resto)):
+    resto = sympy.expand(sympy.Add(*lado_resto))
+    # Lo que queda con la incógnita tras operar: 3*x, o x + sqrt(2)*x si el coeficiente no es un número
+    con_variable = sympy.expand(sympy.Add(*lado_var))
+    if con_der or sin_izq:
+        operado = f"{texto(con_variable)} {relacion} {texto(resto)}"
+        if len(lado_var) == len(_terminos(con_variable)) and len(lado_resto) == len(_terminos(resto)):
             lineas.append(tr("Queda {ecuacion}.", ecuacion=operado))  # solo cambia el orden: nada que operar
         else:
             izquierda_txt = suma_texto(lado_var)
             derecha_txt = suma_texto(lado_resto) if lado_resto else "0"
             lineas.append(tr("Queda {ecuacion}.", ecuacion=f"{izquierda_txt} {relacion} {derecha_txt}"))
             lineas.append(tr("Operamos cada lado: {ecuacion}.", ecuacion=operado))
+    if len(_terminos(con_variable)) > 1:
+        # Coeficientes que no se suman como números (1 y sqrt(2)): se saca la incógnita factor común
+        lineas.append(tr("Sacamos factor común {variable}: {suma} = {producto}, así que queda {ecuacion}.",
+                         variable=variable, suma=texto(con_variable),
+                         producto=f"{entre_parentesis(coeficiente)}*{variable}",
+                         ecuacion=f"{entre_parentesis(coeficiente)}*{variable} {relacion} {texto(resto)}"))
 
     valor = sympy.expand(resto / coeficiente)
     if relacion != "=":
@@ -127,11 +140,50 @@ def despejar(izquierda: Any, derecha: Any, variable: Symbol, izquierda_escrita: 
     elif coeficiente != 1:
         division = f"{entre_parentesis(resto)}/{entre_parentesis(coeficiente)}"
         lineas.append(tr("Dividimos los dos lados entre {coeficiente}: {variable} = {division} = {valor}.",
-                         coeficiente=texto(coeficiente), variable=variable, division=division, valor=texto(valor))
+                         coeficiente=_divisor(coeficiente), variable=variable, division=division, valor=texto(valor))
                       if division != texto(valor) else
                       tr("Dividimos los dos lados entre {coeficiente}: {variable} = {valor}.",
-                         coeficiente=texto(coeficiente), variable=variable, valor=texto(valor)))
+                         coeficiente=_divisor(coeficiente), variable=variable, valor=texto(valor)))
+    racionalizado = _racionalizar(valor)
+    if racionalizado is not None:
+        cuenta, valor = racionalizado
+        lineas.append(cuenta)
     return lineas, valor
+
+
+def _divisor(coeficiente: Any) -> str:
+    """El coeficiente entre el que se divide: una suma, entre paréntesis (entre (1 + sqrt(2)))."""
+    return entre_parentesis(coeficiente) if sympy.sympify(coeficiente).is_Add else texto(coeficiente)
+
+
+def _racionalizar(valor: Any) -> Tuple[str, Any] | None:
+    """
+    Si valor es una fracción con una raíz cuadrada en un denominador de dos términos
+    (1/(1 + sqrt(2))), la cuenta de multiplicar arriba y abajo por el conjugado y el valor
+    sin raíces abajo (-1 + sqrt(2)); None si no hay nada que racionalizar.
+    """
+    numerador, denominador = sympy.fraction(sympy.together(valor))
+    terminos = sympy.Add.make_args(denominador)
+    if len(terminos) != 2 or not all(sympy.sympify(t ** 2).is_Rational for t in terminos):
+        return None
+    radicales = [t for t in terminos if not t.is_Rational]
+    if not radicales:
+        return None
+    # Conjugado: el mismo binomio con el signo de la raíz cambiado, (a + b)*(a - b) = a^2 - b^2
+    raiz = radicales[-1]
+    conjugado = denominador - 2 * raiz
+    nuevo_numerador = sympy.expand(numerador * conjugado)
+    nuevo_denominador = sympy.expand(denominador * conjugado)
+    final = sympy.expand(nuevo_numerador / nuevo_denominador)
+    if sympy.simplify(final - valor) != 0:
+        return None
+    cuentas = [f"{entre_parentesis(numerador)}*{entre_parentesis(conjugado)}/"
+               f"({entre_parentesis(denominador)}*{entre_parentesis(conjugado)})",
+               f"{entre_parentesis(nuevo_numerador)}/{entre_parentesis(nuevo_denominador)}", texto(final)]
+    cuentas = [c for k, c in enumerate(cuentas) if k == 0 or c != cuentas[k - 1]]
+    return tr("Racionalizamos: multiplicamos arriba y abajo por el conjugado del denominador, {conjugado}: "
+              "{antes} = {cuentas}.", conjugado=texto(conjugado), antes=texto(valor),
+              cuentas=" = ".join(cuentas)), final
 
 
 INVERSA = {"<": ">", ">": "<", "<=": ">=", ">=": "<=", "=": "="}
@@ -155,11 +207,11 @@ def _dividir_desigualdad(coeficiente: Any, resto: Any, valor: Any, variable: Sym
     if coeficiente.is_negative:
         lineas = [tr("Dividimos los dos lados entre {coeficiente}. Como {coeficiente} es negativo, el sentido de la "
                      "desigualdad se invierte ({antes} pasa a {despues}): {variable} {relacion} {division}.",
-                     coeficiente=texto(coeficiente), antes=relacion, despues=final, variable=variable, relacion=final,
+                     coeficiente=_divisor(coeficiente), antes=relacion, despues=final, variable=variable, relacion=final,
                      division=division)]
     else:
         lineas = [tr("Dividimos los dos lados entre {coeficiente}. Como {coeficiente} es positivo, el sentido de la "
-                     "desigualdad no cambia: {variable} {relacion} {division}.", coeficiente=texto(coeficiente),
+                     "desigualdad no cambia: {variable} {relacion} {division}.", coeficiente=_divisor(coeficiente),
                      variable=variable, relacion=final, division=division)]
     if division != texto(valor):
         lineas.append(tr("Operamos: {antes} = {despues}.", antes=division, despues=texto(valor)))

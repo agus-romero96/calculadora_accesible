@@ -84,11 +84,15 @@ class MotorGauss:
                 else:
                     izquierda, derecha = self.parser.parsear(txt).doit(), sympy.S.Zero  # "= 0" si no hay igual
                 ecuaciones.append((izquierda, derecha))
-                todas.update((izquierda - derecha).free_symbols)
+                # Las de los dos lados por separado: en x = x la incógnita se anula al restar, pero existe
+                todas.update(izquierda.free_symbols | derecha.free_symbols)
             if not ecuaciones:
                 raise ValueError(tr("No se detectaron ecuaciones válidas."))
+            if not todas:
+                raise ValueError(tr("El sistema no tiene incógnitas: ninguna ecuación tiene letras que resolver."))
             variables = sorted(todas, key=lambda s: s.name)
-            A, B = sympy.linear_eq_to_matrix([sympy.Eq(i, d) for i, d in ecuaciones], variables)
+            # Como expresiones "izquierda - derecha = 0": Eq(x, x) se evaluaría a True y no es una ecuación
+            A, B = sympy.linear_eq_to_matrix([i - d for i, d in ecuaciones], variables)
             return A.row_join(B), [v.name for v in variables], ecuaciones
         except Exception as e:
             raise ValueError(tr("No se pudo interpretar el sistema: {e}", e=str(e)))
@@ -99,6 +103,18 @@ class MotorGauss:
         if ecuaciones:
             calculo = [tr("Ecuación {i}: {ecuacion} → fila {fila}.", i=i, ecuacion=ecuacion_texto(*e),
                           fila=fila_texto(list(M.row(i - 1)))) for i, e in enumerate(ecuaciones, 1)]
+            # Una ecuación en la que las incógnitas se anulan (x = x, o x = x + 1) da una fila sin coeficientes
+            for i, e in enumerate(ecuaciones, 1):
+                if not all(self._es_cero(v) for v in M.row(i - 1)[:-1]):
+                    continue
+                if self._es_cero(M[i - 1, -1]):
+                    calculo.append(tr("La ecuación {i}, {ecuacion}, se cumple siempre (es una identidad): al pasar todo "
+                                      "a un lado no queda ninguna incógnita, solo 0 = 0, una fila de ceros.", i=i,
+                                      ecuacion=ecuacion_texto(*e)))
+                else:
+                    calculo.append(tr("En la ecuación {i}, {ecuacion}, al pasar todo a un lado no queda ninguna "
+                                      "incógnita: queda 0 = {valor}, que es imposible.", i=i, ecuacion=ecuacion_texto(*e),
+                                      valor=texto(M[i - 1, -1])))
         else:
             calculo = matriz_lineas(M)
         return PasoCalculo(
@@ -271,7 +287,9 @@ class MotorGauss:
                                   ecuacion=ecuacion_texto(izquierda, fila[-1]), variable=principal, valor=texto(valor)))
             for s in libres:
                 lectura.append(tr("{variable} no tiene pivote: es libre, puede valer cualquier número.", variable=s))
-            pasos.append(self._paso_leer(lectura, "; ".join(f"{s} = {texto(e)}" for s, e in zip(simbolos, tupla) if e != s)))
+            despejadas = "; ".join(f"{s} = {texto(e)}" for s, e in zip(simbolos, tupla) if e != s)
+            # Si ninguna fila tiene pivote (x = x, y = y), todas son libres: no hay nada despejado
+            pasos.append(self._paso_leer(lectura, despejadas or tr("todas las incógnitas son libres")))
 
         return ResultadoGauss(tipo_solucion=tipo, variables=variables, matriz_aumentada_inicial=matriz_inicial,
                               matriz_rref_final=rref, pasos=pasos, resultado=resultado,

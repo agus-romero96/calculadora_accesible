@@ -70,13 +70,17 @@ def test_linea_de_ceros(core):
 
 def test_cuatro_por_cuatro_desarrolla_cada_menor(core):
     texto = core.determinante("1 2 0 1\n0 1 3 0\n2 0 1 1\n1 1 0 2").texto
-    assert titulos(texto) == ["Desarrollo por cofactores de A.", "Desarrollo por cofactores de M22.",
-                              "Cofactores y suma de M22.", "Desarrollo por cofactores de M23.",
+    # Antes de desarrollar cada menor 3x3 se dice qué fila y qué columna de A se quitan
+    assert titulos(texto) == ["Desarrollo por cofactores de A.", "Formar el menor M22.",
+                              "Desarrollo por cofactores de M22.", "Cofactores y suma de M22.",
+                              "Formar el menor M23.", "Desarrollo por cofactores de M23.",
                               "Cofactores y suma de M23.", "Cofactores y suma de A."]
-    # Dentro de un menor, otra notación: no se confunde con la de A
-    assert "en M23 los elementos se llaman b_ij, sus menores N_ij y sus cofactores D_ij." in texto
-    assert "b21 = 2: quitamos la fila 2 y la columna 1" in texto and "D21 = -1*3 = -3." in texto
-    assert "y M23 = -5 (calculado en los pasos anteriores)" in texto
+    # Dentro de cada menor, otra notación: no se confunde con la de A ni con la de otro menor
+    assert "en M22 los elementos se llaman b_ij, sus menores N_ij y sus cofactores D_ij." in texto
+    assert "en M23 los elementos se llaman f_ij, sus menores P_ij y sus cofactores G_ij." in texto
+    assert "f21 = 2: quitamos la fila 2 y la columna 1" in texto and "G21 = -1*3 = -3." in texto
+    assert "b21" not in texto.split("5. Formar el menor M23.")[1]
+    assert "M23 = -5, calculado en los pasos 5 a 7." in texto
 
 
 def test_letras(core):

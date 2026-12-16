@@ -26,6 +26,11 @@ from i18n import tr
 # Más allá, el desarrollo por cofactores es demasiado largo para leerlo
 TAMANO_MAXIMO = 4
 
+# Nombres de (elementos, menores, cofactores): los de A y, en una 4x4, los de cada menor 3x3
+# que se desarrolla, distintos en cada uno para que dos menores no tengan un b11 que suene igual
+LETRAS_A = ("a", "M", "C")
+LETRAS_MENORES = (("b", "N", "D"), ("f", "P", "G"), ("h", "Q", "K"), ("r", "S", "T"))
+
 
 @dataclass
 class ResultadoDeterminante:
@@ -34,6 +39,11 @@ class ResultadoDeterminante:
     valor: Any = None
     matriz: Any = None
     avisos: List[str] = field(default_factory=list)
+
+
+def _es_cero(valor: Any) -> bool:
+    """Un elemento que vale 0, también si se escribió sin operar (1 - 1)."""
+    return sympy.simplify(sympy.sympify(valor).doit()) == 0
 
 
 def _nombre_linea(tipo: str, k: int) -> str:
@@ -89,22 +99,39 @@ class MotorDeterminante:
     @staticmethod
     def _mejor_linea(matriz: sympy.Matrix) -> Tuple[str, int, int]:
         """(tipo, índice, ceros) de la fila o columna con más ceros; a igualdad, la fila 1."""
-        mejor = ("fila", 0, sum(1 for v in matriz.row(0) if v == 0))
+        mejor = ("fila", 0, sum(1 for v in matriz.row(0) if _es_cero(v)))
         for tipo, total in (("fila", matriz.rows), ("columna", matriz.cols)):
             for k in range(total):
                 linea = matriz.row(k) if tipo == "fila" else matriz.col(k)
-                ceros = sum(1 for v in linea if v == 0)
+                ceros = sum(1 for v in linea if _es_cero(v))
                 if ceros > mejor[2]:
                     mejor = (tipo, k, ceros)
         return mejor
 
-    def _explicar(self, matriz: sympy.Matrix, nombre: str) -> Tuple[List[PasoCalculo], Any]:
-        """(pasos, valor) del determinante de matriz; nombre: 'A' o el del menor ('M12')."""
+    def _paso_formar_menor(self, matriz: sympy.Matrix, i: int, j: int, menor: str) -> PasoCalculo:
+        """Antes de desarrollar un menor 3x3: qué fila y qué columna de A se quitan y qué matriz queda."""
+        sub = matriz.minor_submatrix(i, j)
+        return PasoCalculo(
+            tr("Formar el menor {menor}", menor=menor),
+            regla=tr("el menor {menor} es el determinante de la matriz que queda al quitar de A la fila {i} y la "
+                     "columna {j}, que son la fila y la columna del elemento a{i}{j}.", menor=menor, i=i + 1, j=j + 1),
+            partes=tr("a{i}{j} = {elemento}, que no es 0: hace falta su menor.", i=i + 1, j=j + 1,
+                      elemento=texto(matriz[i, j])),
+            calculo=(tr("Quitamos la fila {i} y la columna {j} de A; la matriz que queda es:", i=i + 1, j=j + 1),)
+            + tuple(self.matrices._filas(sub)),
+            queda=f"{menor} = det({'; '.join(self.matrices._fila(list(sub.row(r))) for r in range(sub.rows))})")
+
+    def _explicar(self, matriz: sympy.Matrix, nombre: str,
+                  letras: Optional[Tuple[str, str, str]] = None) -> Tuple[List[PasoCalculo], Any]:
+        """
+        (pasos, valor) del determinante de matriz; nombre: 'A' o el del menor ('M12').
+        letras: (elementos, menores, cofactores) de un menor; None para A (a, M, C).
+        """
         n = matriz.rows
         de = tr("de {nombre}", nombre=nombre)
         # Dentro de un menor, otras letras: su elemento (2, 2) no debe sonar igual que a22 de A
-        principal = nombre == "A"
-        a, c, m = ("a", "C", "M") if principal else ("b", "D", "N")
+        principal = letras is None
+        a, m, c = LETRAS_A if principal else letras
         if n == 1:
             valor = matriz[0, 0]
             return [PasoCalculo(
@@ -126,7 +153,7 @@ class MotorDeterminante:
         tipo, k, ceros = self._mejor_linea(matriz)
         linea = _nombre_linea(tipo, k)
         posiciones = [(k, j) for j in range(n)] if tipo == "fila" else [(i, k) for i in range(n)]
-        no_nulos = [(i, j) for i, j in posiciones if matriz[i, j] != 0]
+        no_nulos = [(i, j) for i, j in posiciones if not _es_cero(matriz[i, j])]
         valores = [matriz[i, j] for i, j in posiciones]
         if ceros:
             partes = tr("{linea} es {elementos}: tiene {ceros} ceros, y ninguna otra tiene más (se desarrolla por ella).",
@@ -137,10 +164,17 @@ class MotorDeterminante:
             partes = tr("ninguna fila ni columna tiene ceros: se desarrolla por la fila 1, {elementos}.",
                         elementos=self.matrices._fila(valores))
         calculo = [] if principal else [
-            tr("Para no confundirlos con los de A, en {nombre} los elementos se llaman b_ij, sus menores N_ij y sus "
-               "cofactores D_ij.", nombre=nombre)]
-        calculo += [tr("{a}{i}{j} = 0: su término vale 0 y no hace falta su menor.", a=a, i=i + 1, j=j + 1)
-                    for i, j in posiciones if matriz[i, j] == 0]
+            tr("Para no confundirlos con los de A ni con los de otros menores, en {nombre} los elementos se llaman "
+               "{e}_ij, sus menores {m}_ij y sus cofactores {c}_ij.", nombre=nombre, e=a, m=m, c=c)]
+        for i, j in posiciones:
+            if not _es_cero(matriz[i, j]):
+                continue
+            if texto(matriz[i, j]) == "0":
+                calculo.append(tr("{a}{i}{j} = 0: su término vale 0 y no hace falta su menor.", a=a, i=i + 1, j=j + 1))
+            else:
+                # Escrito sin operar (1 - 1): se muestra la cuenta que da 0
+                calculo.append(tr("{a}{i}{j} = {elemento} = 0: su término vale 0 y no hace falta su menor.", a=a,
+                                  i=i + 1, j=j + 1, elemento=texto(matriz[i, j])))
         plan = " + ".join(f"{a}{i + 1}{j + 1}*{c}{i + 1}{j + 1}" for i, j in no_nulos) or "0"
         pasos = [PasoCalculo(
             tr("Desarrollo por cofactores {de}", de=de),
@@ -159,14 +193,20 @@ class MotorDeterminante:
                 queda=f"det({nombre}) = 0"))
             return pasos, sympy.Integer(0)
 
-        # Menores 3x3 (en una 4x4): cada uno en sus propios pasos
-        menores = {}
+        # Menores 3x3 (en una 4x4): cada uno en sus propios pasos, primero qué fila y columna se quitan,
+        # con sus propias letras. Solo A llega aquí (los menores de un menor 3x3 son 2x2), así que
+        # la posición en pasos es el número de paso que se lee.
+        menores, pasos_menor = {}, {}
         for i, j in no_nulos:
             sub = matriz.minor_submatrix(i, j)
             if sub.rows >= 3:
-                sub_pasos, valor_menor = self._explicar(sub, f"{m}{i + 1}{j + 1}")
+                menor_nombre = f"{m}{i + 1}{j + 1}"
+                desde = len(pasos) + 1
+                pasos.append(self._paso_formar_menor(matriz, i, j, menor_nombre))
+                sub_pasos, valor_menor = self._explicar(sub, menor_nombre, LETRAS_MENORES[len(menores)])
                 pasos.extend(sub_pasos)
                 menores[(i, j)] = valor_menor
+                pasos_menor[(i, j)] = (desde, len(pasos))
 
         # Cofactores y suma
         lineas, terminos = [], []
@@ -184,8 +224,9 @@ class MotorDeterminante:
                             cuenta=self.matrices._det_2x2(sub))
             else:
                 menor = menores[(i, j)]
-                cuenta = tr("queda {submatriz}, y {menor} = {valor} (calculado en los pasos anteriores)",
-                            submatriz=filas, menor=menor_nombre, valor=texto(menor))
+                desde, hasta = pasos_menor[(i, j)]
+                cuenta = tr("{menor} = {valor}, calculado en los pasos {desde} a {hasta}", menor=menor_nombre,
+                            valor=texto(menor), desde=desde, hasta=hasta)
             signo = (-1) ** (i + j)
             cofactor = signo * menor
             lineas.append(tr("{a}{i}{j} = {elemento}: quitamos la fila {i} y la columna {j}, {cuenta}. Signo: "
