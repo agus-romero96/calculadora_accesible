@@ -156,8 +156,9 @@ class ExplicadorIntegral:
         x = self._t(base)
         forma = f"{x}^{self._p(n)}"
         partes = tr("la base es {x} y el exponente n es {n}", x=x, n=self._t(n))
-        partes += como_potencia(f, forma) if self._t(f) != x else tr(", porque {expresion} es lo mismo que {potencia}.",
-                                                                       expresion=x, potencia=f"{x}^1")
+        # La variable interna de la sustitución (_u) se lee con su nombre visible (u)
+        partes += como_potencia(f.xreplace(self._nombres), forma) if self._t(f) != x \
+            else tr(", porque {expresion} es lo mismo que {potencia}.", expresion=x, potencia=f"{x}^1")
         calculo = [tr("Sumamos 1 al exponente: {n} + 1 = {m}.", n=self._t(n), m=self._t(m)) if n.is_Number
                    else tr("El exponente nuevo es {n} + 1.", n=self._t(n)),
                    tr("Dividimos entre el exponente nuevo: {formula}.", formula=f"{x}^{self._p(m)}/{self._p(m)}")]

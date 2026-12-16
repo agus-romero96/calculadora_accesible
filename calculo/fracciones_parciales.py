@@ -126,13 +126,19 @@ class ExplicadorFracciones:
         terminos, letras = self._planteamiento(resto, den, lc, factores)
         valores = self._coeficientes(resto / lc, factores, terminos, letras)
         simples = [(sympy.simplify(c.subs(valores)), base, k) for c, base, k in terminos]
+        # Una fracción con coeficiente 0 vale 0: se dice y no se escribe (nada de 0/(x - 1)^2)
+        calculo = [tr("{fraccion} = {cero} = 0: esa fracción no se escribe.",
+                      fraccion=self._fraccion_texto(letra, base, k), cero=self._fraccion_texto(c, base, k))
+                   for (letra, _, _), (c, base, k) in zip(terminos, simples) if c == 0]
+        simples = [(c, base, k) for c, base, k in simples if c != 0]
         fraccion_txt = " + ".join(self._fraccion_texto(c, base, k) for c, base, k in simples)
         total_txt = (f"{texto(cociente)} + " if cociente != 0 else "") + fraccion_txt
+        calculo.append(f"{texto(f)} = {total_txt}.")
         self._paso(tr("Descomposición en fracciones simples"),
                    regla=tr("con los coeficientes ya hallados, la función queda escrita como suma de fracciones simples, "
                             "que se integran una a una."),
                    partes=", ".join(f"{l} = {texto(valores[l])}" for l in letras) + ".",
-                   calculo=(f"{texto(f)} = {total_txt}.",),
+                   calculo=calculo,
                    queda=f"{integral} = ∫ ({total_txt}) d{x}")
         return self._integrar(cociente, simples)
 
@@ -424,15 +430,34 @@ class ExplicadorFracciones:
                 a = sympy.Poly(base, x).LC()
                 if k == 1:
                     primitiva = c / a * sympy.log(base)
-                    extra = tr(" (y como la derivada de {factor} es {a}, se divide entre {a})", factor=texto(base),
-                               a=texto(a)) if a != 1 else ""
-                    if c == 1 and a == 1:
+                    if a != 1:
+                        # Primero el cambio de variable y su ajuste de constante; después el logaritmo
+                        constante = f"({texto(c)}/{texto(a)})"
+                        valor = c / a
+                        cambio = dict(fraccion=self._fraccion_texto(c, base, k), variable=x, factor=texto(base),
+                                      a=texto(a), c=entre_parentesis(c), p=texto(primitiva))
+                        if valor == 1:  # 2/(2*x + 1): 2/2 = 1, sin arrastrar (2/2)*∫
+                            lineas.append(tr("∫ {fraccion} d{variable}: con el cambio u = {factor}, du = {a} d{variable}, "
+                                             "así que d{variable} = du/{a}; como {c}/{a} = 1, queda ∫ 1/u du = log(u) = "
+                                             "{p}.", **cambio))
+                        elif texto(valor) != f"{entre_parentesis(c)}/{entre_parentesis(a)}":  # 4/(2*x + 1): 4/2 = 2
+                            lineas.append(tr("∫ {fraccion} d{variable}: con el cambio u = {factor}, du = {a} d{variable}, "
+                                             "así que d{variable} = du/{a}; como {c}/{a} = {valor}, queda "
+                                             "{constante}*∫ 1/u du = {constante}*log(u) = {p}, porque ∫ 1/u du = log(u).",
+                                             valor=texto(valor), constante=entre_parentesis(valor), **cambio))
+                        else:
+                            lineas.append(tr("∫ {fraccion} d{variable}: con el cambio u = {factor}, du = {a} d{variable}, "
+                                             "así que d{variable} = du/{a} y queda {constante}*∫ 1/u du = "
+                                             "{constante}*log(u) = {p}, porque ∫ 1/u du = log(u).",
+                                             fraccion=self._fraccion_texto(c, base, k), variable=x, factor=texto(base),
+                                             a=texto(a), constante=constante, p=texto(primitiva)))
+                    elif c == 1:
                         lineas.append(tr("∫ {fraccion} d{variable} = {p}: ∫ 1/u du = log(u).",
                                          fraccion=self._fraccion_texto(c, base, k), variable=x, p=texto(primitiva)))
                     else:
                         lineas.append(tr("∫ {fraccion} d{variable} = {c}*log({factor}){extra} = {p}: ∫ 1/u du = log(u).",
                                          fraccion=self._fraccion_texto(c, base, k), variable=x, c=entre_parentesis(c),
-                                         factor=texto(base), extra=extra, p=texto(primitiva)))
+                                         factor=texto(base), extra="", p=texto(primitiva)))
                 else:
                     primitiva = c / a * base ** (1 - k) / (1 - k)
                     lineas.append(tr("∫ {fraccion} d{variable} = {c}*({factor})^({exp})/({exp}) = {p}: regla de la "
@@ -480,8 +505,9 @@ class ExplicadorFracciones:
             k = sympy.sqrt(k2)
             arco = resto / k * sympy.atan((x + h) / k)
             cuadrado = (x + h) ** 2
-            lineas.append(tr("Completamos el cuadrado: {base} = {cuadrado} + {k2} (porque {q} - {h2} = {k2}).",
-                             base=texto(base), cuadrado=texto(cuadrado), k2=texto(k2), q=texto(q), h2=texto(h ** 2)))
+            if p != 0:  # sin término en x (x^2 + 4) ya es un cuadrado más un número: no hay nada que completar
+                lineas.append(tr("Completamos el cuadrado: {base} = {cuadrado} + {k2} (porque {q} - {h2} = {k2}).",
+                                 base=texto(base), cuadrado=texto(cuadrado), k2=texto(k2), q=texto(q), h2=texto(h ** 2)))
             coeficiente = sympy.simplify(resto / k)
             cuenta = f"{entre_parentesis(resto)}*(1/{entre_parentesis(k)})"
             lineas.append(tr("∫ {resto}/({cuadrado} + {k2}) d{variable}: ∫ 1/(u^2 + k^2) du = (1/k)*atan(u/k), con "

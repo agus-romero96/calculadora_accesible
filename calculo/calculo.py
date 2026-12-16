@@ -15,7 +15,7 @@ Nota: Se mantiene la inyección de dependencias: self.parser.parsear(...) como e
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, List, Optional, Tuple
 
 import sympy
@@ -133,10 +133,13 @@ class Calculo:
         nombres = [s.name for s in syms]
         if "x" in nombres:
             x_sym = next(s for s in syms if s.name == "x")
-            advertencias.append(
-                tr("Ambigüedad: se detectaron varias variables ({variables}). Se asume derivación respecto a 'x'.",
-                   variables=", ".join(nombres))
-            )
+            if operacion == "INTEGRAL":
+                aviso = tr("Ambigüedad: se detectaron varias variables ({variables}). Se asume integración respecto "
+                           "a 'x'.", variables=", ".join(nombres))
+            else:
+                aviso = tr("Ambigüedad: se detectaron varias variables ({variables}). Se asume derivación respecto "
+                           "a 'x'.", variables=", ".join(nombres))
+            advertencias.append(aviso)
             return x_sym, advertencias
 
         raise ValueError(
@@ -643,7 +646,14 @@ class Calculo:
             total = sympy.nan  # +∞ − ∞ o un tramo que oscila: no existe
         elif not any(diverge):
             total = sympy.simplify(total)
-        if signo == -1:
+        # Si la integral no tiene valor (nan, o oscila), no hay signo que cambiar: -(nan) = nan sobra
+        if signo == -1 and not (total.is_infinite or self._es_finito(total)) and pasos \
+                and pasos[-1].titulo == tr("Conclusión"):
+            # Se anunció «al final se cambia el signo»: se dice por qué no hace falta
+            pasos[-1] = replace(pasos[-1], calculo=pasos[-1].calculo + (
+                tr("Como la integral diverge, no hay ningún valor al que cambiarle el signo por la inversión de los "
+                   "límites."),))
+        if signo == -1 and (total.is_infinite or self._es_finito(total)):
             pasos.append(PasoCalculo(
                 tr("Cambiar el signo"),
                 calculo=(tr("Por la inversión de los límites."), f"−({self._texto_valor(total)}) = {self._texto_valor(-total)}",),

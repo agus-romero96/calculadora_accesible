@@ -174,14 +174,27 @@ class ExplicadorTrig:
         en_theta = g.subs({x: cambio, r: nueva_raiz}) * d_cambio
         simplificada = sympy.simplify(sympy.trigsimp(en_theta))
         escrita = f"{entre_parentesis(g.subs({x: cambio, r: nueva_raiz}))}*{entre_parentesis(d_cambio)}"
+        calculo = [tr("Sustituimos: {integral} = ∫ {escrita} d{t}.", t=self.t, integral=integral_x, escrita=escrita),
+                   tr("Simplificamos el integrando: {escrita} = {simplificada}.", t=self.t, escrita=escrita,
+                      simplificada=texto(simplificada))]
+        if not self._sabe_integrar(simplificada, t):
+            # sec(t)/tan(t)^2 no se sabe integrar, pero escrito en senos y cosenos es cos(t)/sin(t)^2
+            senos = sympy.simplify(simplificada.replace(
+                lambda e: isinstance(e, (sympy.sec, sympy.csc, sympy.tan, sympy.cot)),
+                lambda e: {sympy.sec: 1 / sympy.cos(e.args[0]), sympy.csc: 1 / sympy.sin(e.args[0]),
+                           sympy.tan: sympy.sin(e.args[0]) / sympy.cos(e.args[0]),
+                           sympy.cot: sympy.cos(e.args[0]) / sympy.sin(e.args[0])}[e.func]))
+            if senos != simplificada and self._sabe_integrar(senos, t):
+                calculo.append(tr("Escribimos en senos y cosenos, con sec({t}) = 1/cos({t}), csc({t}) = 1/sin({t}), "
+                                  "tan({t}) = sin({t})/cos({t}) y cot({t}) = cos({t})/sin({t}): {antes} = {despues}.",
+                                  t=self.t, antes=texto(simplificada), despues=texto(senos)))
+                simplificada = senos
         self._paso(tr("Escribir la integral en {t}", t=self.t),
                    regla=tr("se cambia {variable} por {cambio}, la raíz por {raiz_nueva} y d{variable} por {dx} d{t}; "
                             "después se simplifica.", t=self.t, variable=x, cambio=texto(cambio), raiz_nueva=texto(nueva_raiz),
                             dx=texto(d_cambio)),
                    partes=tr("la integral es {integral}.", t=self.t, integral=integral_x),
-                   calculo=(tr("Sustituimos: {integral} = ∫ {escrita} d{t}.", t=self.t, integral=integral_x, escrita=escrita),
-                            tr("Simplificamos el integrando: {escrita} = {simplificada}.", t=self.t, escrita=escrita,
-                               simplificada=texto(simplificada))),
+                   calculo=calculo,
                    queda=f"∫ {entre_parentesis(simplificada)} d{self.t}")
         primitiva_t = self._integrar_en_theta(simplificada, t)
         if sympy.simplify(sympy.diff(primitiva_t, t) - simplificada) != 0:
@@ -189,6 +202,17 @@ class ExplicadorTrig:
 
         # 5. Volver a x con el triángulo
         return self._volver(primitiva_t, t, caso, x, raiz_a, raiz_b, base)
+
+    def _sabe_integrar(self, g: Any, t: Symbol) -> bool:
+        """Si la integral en el ángulo tiene explicación (sin dejar pasos: solo se prueba)."""
+        guardados = list(self.pasos)
+        try:
+            self._integrar_en_theta(g, t)
+            return True
+        except Exception:
+            return False
+        finally:
+            self.pasos[:] = guardados
 
     def _integrar_en_theta(self, g: Any, t: Symbol) -> Any:
         """La integral en el ángulo: con el explicador de integrales o, si no la sabe, con la tabla trigonométrica."""
@@ -234,11 +258,16 @@ class ExplicadorTrig:
         return total
 
     def _volver(self, primitiva_t: Any, t: Symbol, caso: str, x: Symbol, raiz_a: Any, raiz_b: Any, base: Any) -> Any:
-        expandida = sympy.expand_trig(primitiva_t)
-        # 1/cos(t) es sec(t) y 1/sin(t) es csc(t): así se leen directamente en el triángulo
-        expandida = expandida.replace(
-            lambda e: e.is_Pow and e.exp == -1 and isinstance(e.base, (sympy.cos, sympy.sin)),
-            lambda e: (sympy.sec if isinstance(e.base, sympy.cos) else sympy.csc)(e.base.args[0]))
+        def reciprocas(e: Any) -> Any:
+            # 1/cos(t) es sec(t) y 1/sin(t) es csc(t): así se leen directamente en el triángulo
+            return e.replace(
+                lambda a: a.is_Pow and a.exp == -1 and isinstance(a.base, (sympy.cos, sympy.sin)),
+                lambda a: (sympy.sec if isinstance(a.base, sympy.cos) else sympy.csc)(a.base.args[0]))
+
+        # Primero las recíprocas y después el ángulo doble, para nombrar solo lo que cambia cada una
+        # (expand_trig también escribe csc(t) como 1/sin(t), y eso no es el ángulo doble)
+        reciproca = reciprocas(primitiva_t)
+        expandida = reciprocas(sympy.expand_trig(reciproca))
         lado_x = raiz_b * x
         r = sympy.sqrt(base)  # la raíz del enunciado: es el tercer lado del triángulo
         if caso == "sin":
@@ -292,12 +321,16 @@ class ExplicadorTrig:
         lineas.append(tr("Sustituimos en {primitiva}: {cuenta}.", t=self.t, primitiva=texto(expandida), cuenta=cuenta))
         if cuenta != texto(resultado):
             lineas.append(tr("Operamos: {antes} = {despues}.", t=self.t, antes=cuenta, despues=texto(resultado)))
+        # Cada transformación con su nombre: el ángulo doble (sin(2*t)) y las recíprocas (1/sin(t) = csc(t))
+        partes = tr("la primitiva en {t} es {primitiva}.", t=self.t, primitiva=texto(primitiva_t))
+        if reciproca != primitiva_t:
+            partes += " " + tr("Con las identidades recíprocas, 1/sin({t}) = csc({t}) y 1/cos({t}) = sec({t}), "
+                               "queda {expandida}.", t=self.t, expandida=texto(reciproca))
+        if expandida != reciproca:
+            partes += " " + tr("Con las fórmulas del ángulo doble, sin(2*{t}) = 2*sin({t})*cos({t}) y cos(2*{t}) = "
+                               "cos({t})^2 - sin({t})^2, queda {expandida}.", t=self.t, expandida=texto(expandida))
         self._paso(tr("Volver a {variable} con el triángulo rectángulo", t=self.t, variable=x),
                    regla=tr("el cambio dice una razón trigonométrica de {t}; se dibuja un triángulo rectángulo con esos dos "
                             "lados, el tercero sale por Pitágoras, y de él se leen las demás razones.", t=self.t),
-                   partes=tr("la primitiva en {t} es {primitiva}.", t=self.t, primitiva=texto(primitiva_t))
-                   + (" " + tr("Con las fórmulas del ángulo doble, sin(2*{t}) = 2*sin({t})*cos({t}) y cos(2*{t}) = "
-                               "cos({t})^2 - sin({t})^2, queda {expandida}.", t=self.t, expandida=texto(expandida))
-                      if expandida != primitiva_t else ""),
-                   calculo=lineas, queda=texto(resultado))
+                   partes=partes, calculo=lineas, queda=texto(resultado))
         return resultado

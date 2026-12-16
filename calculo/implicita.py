@@ -24,7 +24,7 @@ import sympy
 from algebra.ecuaciones import _pasar
 from calculo.calculo import Calculo
 from calculo.derivadas import ExplicadorDerivada
-from calculo.pasos import PasoCalculo, entre_parentesis, suma_texto, texto, texto_paso
+from calculo.pasos import PasoCalculo, agrupa_semejantes, entre_parentesis, suma_texto, texto, texto_paso
 from i18n import tr
 
 
@@ -262,6 +262,14 @@ class MotorImplicita:
                 lineas.append(_pasar(t, tr("derecha")))
         lado_der = suma_texto(sin) if sin else "0"
         lineas.append(tr("Queda {ecuacion}.", ecuacion=f"{suma_texto(con)} = {lado_der}"))
+        # Términos semejantes (3*y' - y', 1 - 1): se suman antes de sacar factor común y dividir
+        agrupar = agrupa_semejantes(con) + agrupa_semejantes(sin)
+        if agrupar:
+            lineas.extend(agrupar)
+            con, sin = _ordenados(_terminos(sympy.Add(*con))), _ordenados(_terminos(sympy.Add(*sin)))
+            if not con:
+                raise SinExplicacion()
+            lineas.append(tr("Queda {ecuacion}.", ecuacion=f"{suma_texto(con)} = {suma_texto(sin) if sin else '0'}"))
         coeficientes = [sympy.expand(t / yp) for t in con]
         if sympy.Add(*coeficientes) == 0:
             raise SinExplicacion()
