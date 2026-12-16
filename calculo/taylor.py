@@ -20,7 +20,7 @@ from sympy import S
 from calculo.calculo import MAX_PASOS_DERIVADA, MAX_PASOS_ENESIMA, Calculo
 from calculo.derivadas import ExplicadorDerivada
 from calculo.derivabilidad import dominio_original, derivada_bilateral, avisar_potencias
-from calculo.pasos import PasoCalculo, entre_parentesis, texto, texto_paso
+from calculo.pasos import PasoCalculo, diferencia_texto, entre_parentesis, texto, texto_paso
 from calculo.rectas import cuentas_sustitucion
 from i18n import tr
 
@@ -47,7 +47,7 @@ def _potencia(x: Any, x0: Any, k: int) -> Any:
 
 def potencia_texto(x: Any, x0: Any, k: int) -> str:
     """'x', '(x - 1)^2': la potencia de (x - x0) sin desarrollar (SymPy escribiría x/4 - 1 en lugar de (x - 4)/4)."""
-    base = texto(x) if x0 == 0 else f"({texto(x - x0)})"
+    base = texto(x) if x0 == 0 else f"({diferencia_texto(x, x0)})"
     return base if k == 1 else f"{base}^{k}"
 
 
@@ -181,8 +181,7 @@ class MotorTaylor:
                     (tr("Con n = 0, el polinomio es solo el primer término, f({x0}).", x0=nombre_x0),),
             queda=f"{nombre_polinomio(n, x)} = " + " + ".join(
                 [f"f({texto(x0)})"] + [f"{nombres[k].replace(f'({x})', f'({texto(x0)})')}/{k}!*"
-                                       f"{entre_parentesis(_potencia(x, x0, k)) if k > 1 else entre_parentesis(x - x0)}"
-                                       for k in range(1, n + 1)]))]
+                                       f"{potencia_texto(x, x0, k)}" for k in range(1, n + 1)]))]
 
         # Las derivadas, como en Derivada de orden N
         derivadas = [expr]

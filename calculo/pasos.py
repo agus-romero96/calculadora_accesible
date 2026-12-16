@@ -86,14 +86,28 @@ def como_potencia(expr: Any, forma: str) -> str:
     return tr(", porque {expresion} es lo mismo que {potencia}.", expresion=texto(expr), potencia=forma)
 
 
+def diferencia_texto(variable: Any, punto: Any) -> str:
+    """
+    x - x0 como se escribe a mano, con la variable delante sea cual sea el orden de SymPy:
+    x - pi/4 (no -pi/4 + x), x + 1 con x0 = -1, x - sqrt(2) - 1 y x con x0 = 0.
+    """
+    punto = sympy.sympify(punto)
+    if punto == 0:
+        return texto(variable)
+    return suma_texto([variable, *sympy.Add.make_args(-punto)])
+
+
 def forma_final(base: Any, exponente: Any) -> List[str]:
     """Cómo se escribe la potencia que queda: exponente negativo -> fracción, 1/2 -> raíz."""
     if not exponente.is_Number or exponente in (0, 1):
         return []
     cuentas = []
     if exponente.is_negative:
+        # x^(-1) = 1/x, no 1/x^1: el exponente 1 no se escribe
+        positiva = entre_parentesis(base) if exponente == -1 \
+            else f"{entre_parentesis(base)}^{entre_parentesis(-exponente)}"
         cuentas.append(tr("Un exponente negativo pasa la potencia al denominador: {potencia} = 1/{positiva}.",
-                          potencia=f"{entre_parentesis(base)}^{entre_parentesis(exponente)}", positiva=f"{entre_parentesis(base)}^{entre_parentesis(-exponente)}"))
+                          potencia=f"{entre_parentesis(base)}^{entre_parentesis(exponente)}", positiva=positiva))
     if abs(exponente) == sympy.Rational(1, 2):
         cuentas.append(tr("Elevar a 1/2 es sacar la raíz cuadrada: {potencia} = {raiz}.",
                           potencia=f"{entre_parentesis(base)}^(1/2)", raiz=texto(sympy.sqrt(base))))

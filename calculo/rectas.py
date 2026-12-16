@@ -24,7 +24,7 @@ from sympy import S
 from algebra.ecuaciones import despejar, sustituir
 from calculo.calculo import Calculo
 from calculo.derivabilidad import cocientes, avisar_potencias
-from calculo.pasos import PasoCalculo, entre_parentesis, suma_texto, texto, texto_paso
+from calculo.pasos import PasoCalculo, diferencia_texto, entre_parentesis, suma_texto, texto, texto_paso
 from i18n import tr
 from pasos_aritmetica import ExplicadorEvaluar, SinExplicacion
 
@@ -100,30 +100,36 @@ class MotorRectas:
         izquierda_txt = f"{y} - {_restado(y0)}"
         diferencia = x - x0
         diferencia_txt = f"{x} - {_restado(x0)}"
+        # x - x0 con la variable delante (x - pi/4), no en el orden de SymPy (-pi/4 + x)
+        diferencia_operada = diferencia_texto(x, x0)
         derecha_txt = f"{entre_parentesis(m)}*({diferencia_txt})"
         lineas = [tr("Sustituimos: {ecuacion}.", ecuacion=f"{izquierda_txt} = {derecha_txt}")]
         # Signos: y - (-1) = y + 1; x - 0 = x
         izquierda = y - y0
         if izquierda_txt != texto(izquierda):
             lineas.append(tr("Operamos: {antes} = {despues}.", antes=izquierda_txt, despues=texto(izquierda)))
-        if diferencia_txt != texto(diferencia):
-            lineas.append(tr("Operamos: {antes} = {despues}.", antes=diferencia_txt, despues=texto(diferencia)))
+        if diferencia_txt != diferencia_operada:
+            lineas.append(tr("Operamos: {antes} = {despues}.", antes=diferencia_txt, despues=diferencia_operada))
         if m == 0:
             derecha = S.Zero
-            lineas.append(tr("Multiplicar por 0 da 0: {antes} = 0.", antes=f"0*{entre_parentesis(diferencia)}"))
+            lineas.append(tr("Multiplicar por 0 da 0: {antes} = 0.", antes=f"0*({diferencia_operada})"
+                             if diferencia.is_Add else f"0*{entre_parentesis(diferencia)}"))
         elif m == 1:
             derecha = diferencia
             lineas.append(tr("Multiplicar por 1 no cambia nada: {antes} = {despues}.",
-                             antes=f"1*{entre_parentesis(diferencia)}", despues=texto(diferencia)))
+                             antes=f"1*({diferencia_operada})" if diferencia.is_Add else f"1*{entre_parentesis(diferencia)}",
+                             despues=diferencia_operada))
         elif diferencia.is_Add:
             derecha = sympy.Mul(m, diferencia, evaluate=False)
         else:
             derecha = m * diferencia
         if izquierda == y:
             valor = sympy.expand(derecha.doit() if hasattr(derecha, "doit") else derecha)
-            if texto(derecha) != texto(valor):
+            antes = f"{entre_parentesis(m)}*({diferencia_operada})" if diferencia.is_Add and m not in (0, 1) \
+                else (diferencia_operada if m == 1 else texto(derecha))
+            if antes != texto(valor):
                 lineas.append(tr("Quitamos paréntesis (propiedad distributiva): {antes} = {despues}.",
-                                 antes=texto(derecha), despues=texto(valor)))
+                                 antes=antes, despues=texto(valor)))
         else:
             cuentas, valor = despejar(izquierda, derecha, y)
             lineas += cuentas
