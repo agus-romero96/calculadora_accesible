@@ -2,8 +2,10 @@
 from types import SimpleNamespace
 
 import pytest
+import sympy
 import wx
 
+import i18n
 import interfaz_guiada as gui
 from main import CalculadoraAccesible
 from proceso_calculo import ProcesoCalculo
@@ -19,6 +21,12 @@ def aplicacion_wx():
 
 
 @pytest.mark.parametrize('clave,valores,campo', [
+    ('derivada_n', {'expresion': 'x^4', 'variable': 'x', 'orden': '0'}, 'orden'),
+    ('taylor', {'expresion': 'exp(x)', 'variable': 'x', 'orden': '16', 'punto': '0'}, 'orden'),
+    ('tangente', {'expresion': 'x^2', 'variable': 'x', 'punto': ' '}, 'punto'),
+    ('extremos', {'expresion': 'x^3', 'variable': ' '}, 'variable'),
+    ('implicita', {'expresion': ' '}, 'expresion'),
+    ('implicita', {'expresion': 'x^2 + y^2'}, 'expresion'),
     ('ecuacion', {'expresion': ' 2*x+1 '}, 'expresion'),
     ('derivar', {'expresion': ' x^2 ', 'variable': ' '}, 'variable'),
     ('limite', {'expresion': ' t^2 ', 'variable': 't', 'tendencia': ' ', 'direccion': 2}, 'tendencia'),
@@ -41,7 +49,8 @@ def test_error_local_mantiene_formulario_y_foco(aplicacion_wx, monkeypatch, clav
         mensajes.append((texto, dialogo.IsModal()))
 
         def cancelar():
-            estados.append((dialogo.obtener_valores(), wx.Window.FindFocus()))
+            control = dialogo.campos[campo]
+            estados.append((dialogo.obtener_valores(), wx.Window.FindFocus(), control.GetSelection()))
             dialogo.EndModal(wx.ID_CANCEL)
 
         wx.CallAfter(cancelar)
@@ -49,8 +58,11 @@ def test_error_local_mantiene_formulario_y_foco(aplicacion_wx, monkeypatch, clav
     monkeypatch.setattr(wx, 'MessageBox', mensaje)
     try:
         assert modal(dialogo, lambda: dialogo._aceptar(None)) == wx.ID_CANCEL
+        etiqueta = next(c.etiqueta for c in gui.FORMULARIOS[clave].campos if c.clave == campo)
         assert len(mensajes) == 1 and mensajes[0][1]
-        assert estados == [(valores, dialogo.campos[campo])]
+        assert mensajes[0][0].startswith(i18n.tr(etiqueta) + '\n')
+        esperado_sel = (0, len(valores[campo])) if valores[campo] else (0, 0)
+        assert estados == [(valores, dialogo.campos[campo], esperado_sel)]
         assert dialogo.argumentos is None
     finally:
         dialogo.Destroy()
@@ -172,6 +184,11 @@ class VentanaPrueba(wx.Dialog):
 
 
 @pytest.mark.parametrize('clave,valores,corregida,esperado', [
+    ('derivada_n', {'expresion': ' x^ ', 'variable': ' x ', 'orden': ' 3 '}, 'x^4', '24*x'),
+    ('taylor', {'expresion': ' exp( ', 'variable': ' x ', 'orden': ' 3 ', 'punto': ' 0 '}, 'exp(x)', 'x**3/6 + x**2/2 + x + 1'),
+    ('tangente', {'expresion': 'x^2', 'variable': 'x', 'punto': '('}, {'punto': '1'}, '[Eq(y, 2*x - 1), Eq(y, 3/2 - x/2)]'),
+    ('extremos', {'expresion': ' x^ ', 'variable': ' x '}, 'x', None),
+    ('implicita', {'expresion': 'x^2+y^2='}, 'x^2+y^2=25', '-x/y'),
     ('ecuacion', {'expresion': ' x+ = 1 '}, 'x+1=3', '{2}'),
     ('derivar', {'expresion': ' t^ ', 'variable': ' t '}, 't^3', '3*t**2'),
     ('limite', {'expresion': ' t+ ', 'variable': ' t ', 'tendencia': ' -2 ', 'direccion': 0}, 't+1', '-1'),
@@ -249,7 +266,14 @@ def test_error_del_proceso_recupera_datos_y_permite_corregir_o_cancelar(
         else:
             resultado, = padre.resultados
             assert not resultado.es_error
-            assert str(resultado.valor) == esperado
+            if clave == 'extremos':
+                assert resultado.valor['criticos'] == sympy.S.EmptySet
+                assert resultado.valor['maximos'] == []
+                assert resultado.valor['minimos'] == []
+                assert resultado.valor['crece'] == sympy.S.Reals
+                assert resultado.valor['decrece'] == sympy.S.EmptySet
+            else:
+                assert str(resultado.valor) == esperado
             assert padre.focos == [(padre.output_text, 0)]
     finally:
         for timer in timers:

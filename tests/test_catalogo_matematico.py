@@ -8,6 +8,7 @@ from constructores_matematicos import ErrorCampoConstructor
 from parser_matematico import ParserMatematico
 import herramientas_matematicas as h
 import dialogos_constructores as gui
+import interfaz_guiada
 from test_dialogos_constructores import aplicacion_wx, editor, modal
 
 @pytest.mark.parametrize('funcion', FUNCIONES, ids=lambda f: f.canonica)
@@ -154,10 +155,9 @@ def test_error_funcion_recupera_argumento_y_foco(aplicacion_wx, monkeypatch):
         dialogo.Destroy()
 
 @pytest.mark.parametrize('idioma', ['es', 'en'])
-@pytest.mark.parametrize('clave', ['libre', 'ecuacion', 'derivar', 'limite', 'evaluar', 'simplificar', 'factorizar', 'integrar', 'integral_definida'])
+@pytest.mark.parametrize('clave', ['libre'] + [op[0] for op in interfaz_guiada.OPCIONES])
 def test_boton_catalogo_entrada_libre_y_guiada(aplicacion_wx, monkeypatch, idioma, clave):
     import i18n
-    import interfaz_guiada
     anterior = i18n.idioma_actual()
     i18n.establecer_idioma(idioma)
     ventana = None

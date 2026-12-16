@@ -4,7 +4,7 @@ import inspect
 import pytest
 import sympy
 
-from formularios_guiados import FORMULARIOS, OPCIONES, CampoObligatorio, construir_argumentos
+from formularios_guiados import FORMULARIOS, OPCIONES, TIPOS_VALIDOS, CampoObligatorio, construir_argumentos
 from parser_matematico import ParserMatematico
 from puente import OPERACION, REGISTRO, CoreMatematico, ResultadoOperacion
 
@@ -20,8 +20,9 @@ DATOS = {
 
 def test_operaciones_del_registro_sin_cambiar_claves_ni_metodos():
     assert [clave for clave, _, _ in OPCIONES] == [
-        'ecuacion', 'derivar', 'limite', 'evaluar', 'simplificar', 'factorizar', 'integrar', 'integral_definida']
-    assert len(OPCIONES) == len(FORMULARIOS) == 8
+        'ecuacion', 'derivar', 'limite', 'evaluar', 'simplificar', 'factorizar', 'integrar', 'integral_definida',
+        'derivada_n', 'tangente', 'extremos', 'taylor', 'implicita']
+    assert len(OPCIONES) == len(FORMULARIOS) == 13
     for clave, formulario in FORMULARIOS.items():
         assert formulario.operacion is OPERACION[clave]
         assert formulario.operacion in REGISTRO
@@ -29,6 +30,19 @@ def test_operaciones_del_registro_sin_cambiar_claves_ni_metodos():
         assert len(formulario.argumentos) == len(firma.parameters) - 1
         assert formulario.nombre and formulario.ejemplo
         assert len({c.clave for c in formulario.campos}) == len(formulario.campos)
+
+
+def test_tipos_de_campos_son_validos_y_consistentes():
+    for formulario in FORMULARIOS.values():
+        for campo in formulario.campos:
+            assert campo.tipo in TIPOS_VALIDOS
+            if campo.opciones:
+                assert campo.tipo == 'selector'
+                assert not campo.admite_menu_matematico
+            elif campo.clave in ('variable', 'orden'):
+                assert not campo.admite_menu_matematico
+            else:
+                assert campo.admite_menu_matematico
 
 
 @pytest.mark.parametrize('clave,esperado', [
