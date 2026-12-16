@@ -9,10 +9,10 @@ import xml.etree.ElementTree as ET
 import pytest
 import sympy as sp
 
-import exportar
-import historial
-import i18n
-from puente import ResultadoOperacion
+from nucleo import exportar
+from nucleo import historial
+from nucleo import i18n
+from nucleo.puente import ResultadoOperacion
 
 NS = {"m": "http://www.w3.org/1998/Math/MathML"}
 

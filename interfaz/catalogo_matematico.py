@@ -1,6 +1,6 @@
 """Catálogo explícito de funciones aceptadas por ParserMatematico, sin wx."""
 from dataclasses import dataclass
-from i18n import N_
+from nucleo.i18n import N_
 
 
 @dataclass(frozen=True)

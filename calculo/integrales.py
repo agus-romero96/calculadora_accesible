@@ -28,7 +28,7 @@ from sympy.integrals.manualintegrate import (
 from calculo.derivadas import Regla
 from calculo.pasos import (PasoCalculo, agrupa_semejantes, como_potencia, entre_parentesis, forma_final, multiplica_numeros,
                            suma_texto, texto)
-from i18n import N_, tr
+from nucleo.i18n import N_, tr
 
 CONSTANTE = Regla(N_("Integral de una constante"), N_("Integral de una constante"), "")
 POTENCIA = Regla(N_("Regla de la potencia"), N_("Regla de la potencia"), "")

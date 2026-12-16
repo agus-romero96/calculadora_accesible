@@ -4,11 +4,11 @@ import os
 import pytest
 import sympy
 
-import configuracion
-import exportar
-import i18n
-from historial import Historial, cargar, describir, guardar, ruta_historial
-from parser_matematico import ParserMatematico
+from nucleo import configuracion
+from nucleo import exportar
+from nucleo import i18n
+from nucleo.historial import Historial, cargar, describir, guardar, ruta_historial
+from nucleo.parser_matematico import ParserMatematico
 from test_exportar import RESULTADOS
 
 
@@ -280,10 +280,83 @@ def test_ruta_junto_a_la_configuracion():
 
 def test_historiales_anteriores_siguen_legibles():
     # Los historiales guardados antes de crear serializacion.py nombran la función de
-    # reconstrucción como "historial._sin_evaluar" dentro del pickle
+    # reconstrucción como "historial._sin_evaluar" dentro del pickle (ahora nucleo.historial)
     import io
-    import pickle
 
-    import serializacion
-    lector = pickle.Unpickler(io.BytesIO(b""))
+    from nucleo import historial, serializacion
+    lector = serializacion._Unpickler(io.BytesIO(b""))
     assert lector.find_class("historial", "_sin_evaluar") is serializacion._sin_evaluar
+    assert lector.find_class("historial", "_sin_evaluar") is historial._sin_evaluar
+    assert lector.find_class("serializacion", "_sin_evaluar") is serializacion._sin_evaluar
+    assert lector.find_class("serializacion", "_funcion") is serializacion._funcion
+
+
+def _pickle_con_modulo_antiguo(objeto, monkeypatch, modulo_sin_evaluar):
+    """
+    El pickle que escribían las versiones 1.3 a 1.7, con los módulos en la raíz: las funciones de
+    reconstrucción se llaman "<modulo_sin_evaluar>._sin_evaluar" y "serializacion._funcion".
+    """
+    import io
+    import sys
+    import types
+
+    from nucleo import serializacion
+
+    def antigua(nombre_modulo, funcion):
+        modulo = sys.modules.get(nombre_modulo) or types.ModuleType(nombre_modulo)
+        monkeypatch.setitem(sys.modules, nombre_modulo, modulo)
+
+        def envoltura(*args):
+            return funcion(*args)
+        envoltura.__module__, envoltura.__name__, envoltura.__qualname__ = (nombre_modulo, funcion.__name__,
+                                                                           funcion.__name__)
+        setattr(modulo, funcion.__name__, envoltura)
+        return envoltura
+
+    antiguas = {serializacion._sin_evaluar: antigua(modulo_sin_evaluar, serializacion._sin_evaluar),
+                serializacion._funcion: antigua("serializacion", serializacion._funcion)}
+
+    class PicklerAntiguo(serializacion._Pickler):
+        def reducer_override(self, obj):
+            reduccion = super().reducer_override(obj)
+            if reduccion is NotImplemented:
+                return reduccion
+            return (antiguas[reduccion[0]],) + tuple(reduccion[1:])
+
+    buffer = io.BytesIO()
+    PicklerAntiguo(buffer, protocol=4).dump(objeto)
+    datos = buffer.getvalue()
+    monkeypatch.undo()  # los módulos antiguos ya no existen al cargar, como en la versión nueva
+    return datos
+
+
+@pytest.mark.parametrize("modulo", ["historial", "serializacion"])
+def test_carga_historial_guardado_con_modulos_antiguos(core, tmp_path, monkeypatch, modulo):
+    """Un historial de las versiones 1.3 a 1.7 (módulos historial y serializacion en la raíz) se carga entero."""
+    import base64
+    import sys
+
+    res = core.sistema_gauss(["x + y = 2", "2*x + 2*y = 4"])  # planteamiento con Eq sin evaluar
+    edo = core.ecuacion_diferencial("y' = y")  # y(x): una función creada al vuelo (serializacion._funcion)
+    entradas = []
+    for r in (res, edo):
+        objetos = {"valor": r.valor, "expresion": r.expresion, "planteamiento": r.planteamiento}
+        datos = _pickle_con_modulo_antiguo(objetos, monkeypatch, modulo)
+        assert f"{modulo}".encode() in datos and b"nucleo" not in datos
+        entrada = json.loads(json.dumps({
+            "operacion": r.operacion, "entrada": r.entrada, "texto": r.texto, "parametros": r.parametros,
+            "mas_constante": r.mas_constante, "idioma": r.idioma, "fecha": r.fecha,
+            "sympy": base64.b64encode(datos).decode("ascii")}, default=str))
+        entradas.append(entrada)
+    assert "historial" not in sys.modules and "serializacion" not in sys.modules
+    ruta = tmp_path / "historial.json"
+    from nucleo.historial import VERSION_ARCHIVO
+    ruta.write_text(json.dumps({"version": VERSION_ARCHIVO, "entradas": entradas}), encoding="utf-8")
+    recuperados = cargar(str(ruta))
+    assert len(recuperados) == 2
+    for original, recuperado in zip((res, edo), recuperados):
+        for campo in ("valor", "expresion", "planteamiento"):
+            assert sympy.srepr(getattr(recuperado, campo)) == sympy.srepr(getattr(original, campo)), campo
+    # Los objetos SymPy no se pierden y el planteamiento sigue sin evaluar (no es True)
+    assert recuperados[0].planteamiento is not None and recuperados[0].planteamiento is not sympy.true
+    assert recuperados[1].valor is not None

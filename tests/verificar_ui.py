@@ -204,7 +204,7 @@ def paso9():  # cambio de idioma
 
 
 def paso10():  # historial
-    import ventana_historial
+    from interfaz import ventana_historial
     entradas = f.historial.entradas()
     check("historial: guarda los cálculos correctos (no los errores)",
           len(entradas) >= 4 and not any(r.es_error for r in entradas))
@@ -267,7 +267,7 @@ def paso10():  # historial
 
 
 def paso11():  # cada operación del registro pide sus datos y llama a su método
-    from puente import REGISTRO
+    from nucleo.puente import REGISTRO
     sistema = "x + y = 10\nx - y = 2"
     # clave: (entrada, respuestas a los diálogos, variante del submenú, (método, argumentos, descripción))
     casos = {
@@ -327,7 +327,7 @@ def paso11():  # cada operación del registro pide sus datos y llama a su métod
 
 
 def paso12():  # opción "Mostrar el paso a paso" (Ctrl+Shift+P)
-    import configuracion
+    from nucleo import configuracion
     mb = f.GetMenuBar()
     opciones = mb.GetMenu(mb.FindMenu("Opciones"))
     casilla = opciones.GetMenuItems()[0]
@@ -389,8 +389,8 @@ class DialogoMensajeFalso:
 
 
 def paso13():  # actualizaciones: buscar, ofrecer, omitir, descargar e instalar (red simulada)
-    import actualizador
-    import configuracion
+    from nucleo import actualizador
+    from nucleo import configuracion
     mb = f.GetMenuBar()
     casilla = mb.GetMenu(mb.FindMenu("Opciones")).GetMenuItems()[1]
     check("actualizar: casilla 'al iniciar' marcada por defecto",
@@ -524,7 +524,7 @@ if __name__ == "__main__":
     os.environ["CALCULADORA_TEXTOS_ORIGEN"] = "1"
     import wx
     wx.MessageBox = lambda msg, *a, **k: mensajes.append(msg)
-    import i18n
+    from nucleo import i18n
     i18n.guardar_idioma = lambda codigo: None
     i18n.establecer_idioma("es")
     import main

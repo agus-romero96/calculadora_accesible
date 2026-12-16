@@ -7,17 +7,17 @@ import time
 import wx
 import wx.lib.dialogs
 
-import actualizador
-import configuracion
-import exportar
-import i18n
-from i18n import N_, tr
-from historial import Historial, ruta_historial
-from proceso_calculo import ProcesoCalculo
-from puente import OPERACION, REGISTRO, CoreMatematico, ResultadoOperacion
-import ventana_historial
-import interfaz_guiada
-from herramientas_matematicas import instalar_menu, boton_catalogo
+from nucleo import actualizador
+from nucleo import configuracion
+from nucleo import exportar
+from nucleo import i18n
+from nucleo.i18n import N_, tr
+from nucleo.historial import Historial, ruta_historial
+from nucleo.proceso_calculo import ProcesoCalculo
+from nucleo.puente import OPERACION, REGISTRO, CoreMatematico, ResultadoOperacion
+from interfaz import ventana_historial
+from interfaz import interfaz_guiada
+from interfaz.herramientas_matematicas import instalar_menu, boton_catalogo
 from _version import __version__
 
 
@@ -885,7 +885,7 @@ if __name__ == "__main__":
     # Verificación del ejecutable compilado, sin abrir la ventana:
     #   CalculadoraAccesible.exe --autoprueba informe.txt
     if len(sys.argv) > 1 and sys.argv[1] == "--autoprueba":
-        import autoprueba
+        from nucleo import autoprueba
         sys.exit(autoprueba.ejecutar(sys.argv[2] if len(sys.argv) > 2 else None))
 
     i18n.iniciar_idioma()

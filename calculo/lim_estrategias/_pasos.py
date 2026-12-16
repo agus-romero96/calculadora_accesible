@@ -16,7 +16,7 @@ import sympy
 from sympy import S, Symbol
 
 from calculo.pasos import PasoCalculo, entre_parentesis, texto
-from i18n import N_, tr
+from nucleo.i18n import N_, tr
 
 from ._base import es_punto_finito, limite_seguro
 

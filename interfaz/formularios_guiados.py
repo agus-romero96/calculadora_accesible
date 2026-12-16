@@ -1,8 +1,8 @@
 """Definiciones y argumentos de los formularios, sin controles ni cálculo matemático."""
 from dataclasses import dataclass
 
-from i18n import N_, tr
-from puente import OPERACION
+from nucleo.i18n import N_, tr
+from nucleo.puente import OPERACION
 from calculo.taylor import ORDEN_MAXIMO
 
 

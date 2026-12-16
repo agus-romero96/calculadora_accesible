@@ -28,8 +28,8 @@ from calculo.rectas import ecuacion_recta
 from calculo.taylor import nombre_polinomio, taylor_latex, taylor_texto, _coeficientes
 from calculo.calculo import humanizar_integral
 from calculo.router import humanizar_limite
-from i18n import N_, idioma_actual, tr
-from puente import OPERACIONES, ResultadoOperacion
+from nucleo.i18n import N_, idioma_actual, tr
+from nucleo.puente import OPERACIONES, ResultadoOperacion
 
 # clave -> (nombre visible, extensión)
 FORMATOS = {
@@ -204,7 +204,7 @@ def _derivada_implicita(res: ResultadoOperacion) -> str:
 
 
 def _punto_taylor(res: ResultadoOperacion) -> Any:
-    from parser_matematico import ParserMatematico
+    from nucleo.parser_matematico import ParserMatematico
     return ParserMatematico().parsear(str(res.parametros.get("punto") or "0")).doit()
 
 

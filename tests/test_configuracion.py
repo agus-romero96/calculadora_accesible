@@ -6,8 +6,8 @@ import json
 
 import pytest
 
-import configuracion as cfg
-import i18n
+from nucleo import configuracion as cfg
+from nucleo import i18n
 
 
 @pytest.fixture(autouse=True)

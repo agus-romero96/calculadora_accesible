@@ -11,7 +11,7 @@ import sympy
 from sympy import S
 
 from calculo.pasos import texto
-from i18n import tr
+from nucleo.i18n import tr
 
 
 def decimales_exactos(expr: Any) -> Any:

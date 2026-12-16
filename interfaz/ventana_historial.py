@@ -7,8 +7,8 @@ Esc = Cerrar. Al cerrar con una acción, la ventana principal consulta
 """
 import wx
 
-from historial import Historial, describir
-from i18n import tr
+from nucleo.historial import Historial, describir
+from nucleo.i18n import tr
 
 MOSTRAR = "mostrar"
 USAR_ENTRADA = "usar_entrada"

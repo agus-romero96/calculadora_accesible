@@ -20,12 +20,12 @@ import json
 import os
 import sys
 
-from i18n import IDIOMA_ORIGEN, IDIOMAS, ruta_catalogo
+from nucleo.i18n import IDIOMA_ORIGEN, IDIOMAS, ruta_catalogo
 
 RAIZ = os.path.dirname(os.path.abspath(__file__))
-CARPETAS_CODIGO = ["", "algebra", "calculo", os.path.join("calculo", "lim_estrategias")]
+CARPETAS_CODIGO = ["", "aritmetica", "interfaz", "nucleo", "algebra", "calculo", os.path.join("calculo", "lim_estrategias")]
 # Herramientas de desarrollo, no de la calculadora
-EXCLUIR = {"setup.py", "compilar.py", "tests_limites.py", "catalogos.py"}
+EXCLUIR = {"setup.py", "compilar.py", "catalogos.py"}
 
 
 def archivos_codigo():

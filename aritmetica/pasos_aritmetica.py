@@ -24,7 +24,7 @@ from typing import Any, List, Optional, Tuple
 import sympy
 
 from calculo.pasos import PasoCalculo, agrupa_semejantes, entre_parentesis, suma_texto, texto
-from i18n import N_, tr
+from nucleo.i18n import N_, tr
 
 
 class SinExplicacion(Exception):

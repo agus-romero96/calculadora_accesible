@@ -28,10 +28,10 @@ import sympy
 from algebra.ecuaciones import _pasar, despejar
 from calculo.calculo import Calculo
 from calculo.pasos import PasoCalculo, texto_paso
-from i18n import tr
+from nucleo.i18n import tr
 from calculo.fracciones_parciales import ExplicadorFracciones
-from pasos_aritmetica import ExplicadorFactorizar
-from pasos_aritmetica import SinExplicacion as SinFactorizacion
+from aritmetica.pasos_aritmetica import ExplicadorFactorizar
+from aritmetica.pasos_aritmetica import SinExplicacion as SinFactorizacion
 from sympy.printing.str import StrPrinter
 
 

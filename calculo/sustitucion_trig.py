@@ -23,7 +23,7 @@ from sympy import S, Symbol
 from calculo.derivadas import Regla
 from calculo.integrales import ExplicadorIntegral
 from calculo.pasos import PasoCalculo, entre_parentesis, texto
-from i18n import N_, tr
+from nucleo.i18n import N_, tr
 
 SUSTITUCION_TRIG = Regla(N_("Sustitución trigonométrica"), N_("Sustitución trigonométrica"), "")
 

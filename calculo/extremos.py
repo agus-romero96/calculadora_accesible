@@ -30,9 +30,9 @@ from calculo.calculo import Calculo
 from calculo.derivabilidad import dominio_original, derivada_bilateral, avisar_potencias
 from calculo.pasos import PasoCalculo, texto, texto_paso
 from calculo.rectas import cuentas_sustitucion
-from i18n import tr
-from pasos_aritmetica import ExplicadorFactorizar
-from pasos_aritmetica import SinExplicacion as SinFactorizacion
+from nucleo.i18n import tr
+from aritmetica.pasos_aritmetica import ExplicadorFactorizar
+from aritmetica.pasos_aritmetica import SinExplicacion as SinFactorizacion
 
 
 @dataclass

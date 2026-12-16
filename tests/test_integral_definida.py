@@ -5,7 +5,7 @@ función es continua en un intervalo acotado, o integral impropia por tramos si 
 import pytest
 import sympy
 
-import exportar
+from nucleo import exportar
 from calculo.calculo import humanizar_integral
 from conftest import primera_linea
 

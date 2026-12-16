@@ -25,7 +25,7 @@ from algebra.ecuaciones import _pasar
 from calculo.calculo import Calculo
 from calculo.derivadas import ExplicadorDerivada
 from calculo.pasos import PasoCalculo, agrupa_semejantes, entre_parentesis, suma_texto, texto, texto_paso
-from i18n import tr
+from nucleo.i18n import tr
 
 
 class SinExplicacion(Exception):

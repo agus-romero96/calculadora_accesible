@@ -6,7 +6,7 @@ import sympy
 from sympy import S
 
 from calculo.pasos import PasoCalculo, entre_parentesis, texto
-from i18n import N_, tr
+from nucleo.i18n import N_, tr
 from ._pasos import cuenta, paso_sustitucion, valor_texto
 from ._base import (
     Estrategia,

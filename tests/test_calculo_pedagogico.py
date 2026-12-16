@@ -1,5 +1,5 @@
 """
-Detalles pedagógicos de los motores de Cálculo (Fase 2 de la Issue #9; AUDITORIA.md, Parte 1
+Detalles pedagógicos de los motores de Cálculo (Fase 2 de la Issue #9; docs/AUDITORIA.md, Parte 1
 punto 7 y Parte 2 puntos 2, 3, 4 y 9): derivada implícita con términos semejantes agrupados,
 sin la variable interna _u en las sustituciones, identidades recíprocas con su nombre en la
 sustitución trigonométrica, fracciones parciales sin 0/(...), sin completar un cuadrado que ya
@@ -12,10 +12,10 @@ import re
 import pytest
 import sympy
 
-import i18n
+from nucleo import i18n
 from calculo import sustitucion_trig
 from calculo.pasos import diferencia_texto, forma_final
-from parser_matematico import ParserMatematico
+from nucleo.parser_matematico import ParserMatematico
 
 x, y = ParserMatematico.simbolo("x"), ParserMatematico.simbolo("y")
 

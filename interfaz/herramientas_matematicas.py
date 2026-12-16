@@ -2,10 +2,10 @@
 from dataclasses import dataclass
 
 import wx
-from i18n import N_, tr
-from catalogo_matematico import CATEGORIAS, FUNCIONES, POR_NOMBRE, funciones_categoria
-from constructores_matematicos import construir_funcion
-from dialogos_constructores import DialogoConstructor, insertar_constructor
+from nucleo.i18n import N_, tr
+from interfaz.catalogo_matematico import CATEGORIAS, FUNCIONES, POR_NOMBRE, funciones_categoria
+from interfaz.constructores_matematicos import construir_funcion
+from interfaz.dialogos_constructores import DialogoConstructor, insertar_constructor
 
 ESTRUCTURAS = (("fraccion", N_("Fracción")), ("potencia", N_("Potencia")),
                ("raiz", N_("Raíz cuadrada")), ("parentesis", N_("Paréntesis")))
@@ -110,7 +110,7 @@ class DialogoCatalogo(DialogoFuncion):
         categoria = list(self.categorias)[self.categoria.GetSelection()]
         if categoria != "estructuras":
             return super()._aceptar(event)
-        from dialogos_constructores import solicitar_expresion
+        from interfaz.dialogos_constructores import solicitar_expresion
         campo = self.campos['argumento']
         seleccion = campo.GetSelection()
         cursor = campo.GetInsertionPoint()

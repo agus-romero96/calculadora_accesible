@@ -9,9 +9,9 @@ import re
 import pytest
 import sympy
 
-import exportar
+from nucleo import exportar
 from calculo.rectas import ecuacion_recta, recta_texto
-from parser_matematico import ParserMatematico
+from nucleo.parser_matematico import ParserMatematico
 
 x = ParserMatematico.simbolo("x")
 y = ParserMatematico.simbolo("y")
@@ -168,7 +168,7 @@ def test_exportar(core):
 
 
 def test_en_ingles(core):
-    import i18n
+    from nucleo import i18n
     anterior = i18n.idioma_actual()
     try:
         i18n.establecer_idioma("en")

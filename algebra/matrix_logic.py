@@ -8,7 +8,7 @@ from typing import List, Optional, Any, Tuple
 import sympy
 
 from calculo.pasos import PasoCalculo, entre_parentesis, texto, texto_paso
-from i18n import N_, tr
+from nucleo.i18n import N_, tr
 
 # --- ESTRUCTURAS DE DATOS (Contrato de Datos) ---
 

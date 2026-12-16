@@ -3,8 +3,8 @@ from dataclasses import dataclass
 
 import sympy
 
-from i18n import N_, tr
-from parser_matematico import ParserMatematico
+from nucleo.i18n import N_, tr
+from nucleo.parser_matematico import ParserMatematico
 
 
 @dataclass(frozen=True)
@@ -96,7 +96,7 @@ def construir_raiz(radicando):
     return construir_expresion("raiz", dict(radicando=radicando))
 
 def construir_funcion(nombre, argumento):
-    from catalogo_matematico import POR_NOMBRE
+    from interfaz.catalogo_matematico import POR_NOMBRE
 
     if nombre not in POR_NOMBRE:
         raise ValueError(tr("Función fuera del catálogo."))

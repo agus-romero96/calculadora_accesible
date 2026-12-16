@@ -29,10 +29,10 @@ from sympy import S
 
 from algebra.ecuaciones import _quitar_parentesis, despejar, invertir, sustituir
 from calculo.pasos import PasoCalculo, entre_parentesis, suma_texto, texto, texto_paso
-from i18n import N_, tr
-from dominios import (aviso_restricciones, comprobar_candidato, decimales_exactos, denominadores_originales,
+from nucleo.i18n import N_, tr
+from nucleo.dominios import (aviso_restricciones, comprobar_candidato, decimales_exactos, denominadores_originales,
                       dominio_real, dominio_funciones_originales, restricciones_denominadores)
-from pasos_aritmetica import ExplicadorFactorizar, limpiar
+from aritmetica.pasos_aritmetica import ExplicadorFactorizar, limpiar
 
 # Relación escrita -> clase de SymPy
 RELACIONES = {"=": sympy.Eq, "<": sympy.Lt, "<=": sympy.Le, ">": sympy.Gt, ">=": sympy.Ge}

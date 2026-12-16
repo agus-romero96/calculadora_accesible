@@ -1,10 +1,10 @@
 """Certificación local mediante dominio original y cocientes incrementales reales."""
 import sympy as sp
 
-from dominios import dominio_funciones_originales, dominio_real, restricciones_denominadores
+from nucleo.dominios import dominio_funciones_originales, dominio_real, restricciones_denominadores
 from calculo.router import RouterMatematico
 from calculo.pasos import texto
-from i18n import tr
+from nucleo.i18n import tr
 
 
 def avisar_potencias(original, avisos):

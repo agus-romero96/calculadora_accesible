@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from typing import Callable, Optional, Tuple
 
 from _version import __version__
-from i18n import tr
+from nucleo.i18n import tr
 
 REPOSITORIO = "agus-romero96/calculadora_accesible"
 URL_ULTIMA = f"https://api.github.com/repos/{REPOSITORIO}/releases/latest"

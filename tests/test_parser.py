@@ -2,7 +2,7 @@ import sympy as sp
 import pytest
 
 from conftest import primera_linea
-from parser_matematico import ParserMatematico
+from nucleo.parser_matematico import ParserMatematico
 
 p = ParserMatematico()
 x, y = sp.symbols("x y", real=True)

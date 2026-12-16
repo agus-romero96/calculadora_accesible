@@ -5,9 +5,9 @@ import threading
 import pytest
 import wx
 
-import dialogos_constructores as gui
-import interfaz_guiada
-from constructores_matematicos import CONSTRUCTORES
+from interfaz import dialogos_constructores as gui
+from interfaz import interfaz_guiada
+from interfaz.constructores_matematicos import CONSTRUCTORES
 
 
 @pytest.fixture(scope='module')

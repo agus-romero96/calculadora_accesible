@@ -5,13 +5,13 @@ from types import SimpleNamespace
 
 import pytest
 import wx
-import i18n
+from nucleo import i18n
 
-import interfaz_guiada as gui
-import dialogos_constructores
-from constructores_matematicos import construir_raiz
-from puente import OPERACION
-from parser_matematico import ParserMatematico
+from interfaz import interfaz_guiada as gui
+from interfaz import dialogos_constructores
+from interfaz.constructores_matematicos import construir_raiz
+from nucleo.puente import OPERACION
+from nucleo.parser_matematico import ParserMatematico
 
 
 @pytest.mark.parametrize('clave,datos,esperado', [

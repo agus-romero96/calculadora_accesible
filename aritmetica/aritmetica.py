@@ -4,9 +4,9 @@ from typing import List, Any, Optional, Tuple
 from sympy import Integer, Float, Rational, Symbol
 
 from calculo.pasos import PasoCalculo, texto, texto_paso
-from i18n import N_, tr
-from dominios import aviso_restricciones, restricciones_denominadores
-from pasos_aritmetica import (IRREDUCIBLE, ExplicadorEvaluar, ExplicadorFactorizar, ExplicadorSimplificar,
+from nucleo.i18n import N_, tr
+from nucleo.dominios import aviso_restricciones, restricciones_denominadores
+from aritmetica.pasos_aritmetica import (IRREDUCIBLE, ExplicadorEvaluar, ExplicadorFactorizar, ExplicadorSimplificar,
                               SinExplicacion, paso_decimal)
 
 SIN_PASOS = N_("No se pudo explicar paso a paso; el resultado es el que calcula SymPy.")

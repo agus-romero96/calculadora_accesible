@@ -13,7 +13,7 @@ import sympy
 
 from algebra.ecuaciones import comprobar, despejar, ecuacion_texto, normalizada, sin_evaluar, sustituir
 from calculo.pasos import PasoCalculo, entre_parentesis, texto, texto_paso
-from i18n import N_, tr
+from nucleo.i18n import N_, tr
 
 Ecuacion = Tuple[Any, Any]
 

@@ -1,5 +1,5 @@
 """
-Regresiones de Álgebra, Sistemas y Matrices (Fase 2 de la Issue #9; AUDITORIA.md, Parte 1
+Regresiones de Álgebra, Sistemas y Matrices (Fase 2 de la Issue #9; docs/AUDITORIA.md, Parte 1
 puntos 3, 4 y 23, y Parte 2 punto 9 sobre determinantes):
 
   1. Gauss-Jordan con ecuaciones que se cumplen siempre (x = x) o nunca (x = x + 1).
@@ -17,10 +17,10 @@ import re
 import pytest
 import sympy
 
-import i18n
+from nucleo import i18n
 from algebra.ecuaciones import despejar
 from algebra.matrix_logic import MotorMatrices
-from parser_matematico import ParserMatematico
+from nucleo.parser_matematico import ParserMatematico
 
 x = sympy.Symbol("x")
 METODOS = ["sustitucion", "igualacion", "reduccion"]

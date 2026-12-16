@@ -10,7 +10,7 @@ import string
 
 import pytest
 
-import i18n
+from nucleo import i18n
 from catalogos import textos_marcados
 from conftest import RAIZ, primera_linea
 

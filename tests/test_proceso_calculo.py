@@ -7,9 +7,9 @@ import time
 
 import pytest
 
-import i18n
+from nucleo import i18n
 from nucleo_pruebas import NucleoPruebas
-from proceso_calculo import ErrorCalculo, ProcesoCalculo
+from nucleo.proceso_calculo import ErrorCalculo, ProcesoCalculo
 
 
 @pytest.fixture(scope="module")

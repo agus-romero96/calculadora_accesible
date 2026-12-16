@@ -12,7 +12,7 @@ if RAIZ not in sys.path:
 # Antes de importar i18n; el proceso de cálculo lo hereda.
 os.environ["CALCULADORA_TEXTOS_ORIGEN"] = "1"
 
-from puente import CoreMatematico  # noqa: E402
+from nucleo.puente import CoreMatematico  # noqa: E402
 
 
 @pytest.fixture(scope="session")

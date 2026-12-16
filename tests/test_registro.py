@@ -9,7 +9,7 @@ import string
 import pytest
 
 from conftest import RAIZ
-from puente import OPERACION, OPERACIONES, REGISTRO, CoreMatematico
+from nucleo.puente import OPERACION, OPERACIONES, REGISTRO, CoreMatematico
 
 # Argumentos de ejemplo de cada operación, en el orden en que la interfaz los pasa al
 # método (la variante del submenú va al final). Una operación nueva debe añadirse aquí.

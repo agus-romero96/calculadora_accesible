@@ -8,7 +8,7 @@ mejorar la redacción sin tocar el código. Si falta una traducción, se muestra
 texto del código (nunca falla).
 
 Uso:
-    from i18n import tr, N_
+    from nucleo.i18n import tr, N_
 
     tr("Grado del numerador: {grado}", grado=3)   # traduce y rellena
     NOMBRE = N_("Regla del Producto")               # solo marca (se traduce al mostrar)
@@ -32,9 +32,9 @@ import os
 import sys
 from typing import Dict
 
-import configuracion
+from nucleo import configuracion
 # Se conserva aquí por compatibilidad (la configuración antes vivía en este módulo)
-from configuracion import ruta_configuracion  # noqa: F401
+from nucleo.configuracion import ruta_configuracion  # noqa: F401
 
 IDIOMA_ORIGEN = "es"
 IDIOMAS = {"es": "Español", "en": "English"}
@@ -46,10 +46,11 @@ TEXTOS_ORIGEN = "CALCULADORA_TEXTOS_ORIGEN"
 
 
 def carpeta_recursos() -> str:
-    """Carpeta de la aplicación: junto al .exe si está compilada, si no la del código."""
+    """Carpeta de la aplicación: junto al .exe si está compilada, si no la raíz del proyecto."""
     if getattr(sys, "frozen", False):
         return os.path.dirname(sys.executable)
-    return os.path.dirname(os.path.abspath(__file__))
+    # Este archivo está en nucleo/: locales/ está un nivel más arriba, en la raíz del proyecto
+    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def carpeta_locales() -> str:

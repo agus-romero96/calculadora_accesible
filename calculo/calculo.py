@@ -26,7 +26,7 @@ from calculo.derivadas import ExplicadorDerivada, texto
 from calculo import fracciones_parciales, sustitucion_trig
 from calculo.integrales import ExplicadorIntegral
 from calculo.pasos import PasoCalculo, texto_paso
-from i18n import N_, tr
+from nucleo.i18n import N_, tr
 
 # Reglas de integración manual (manualintegrate)
 from sympy.integrals import manualintegrate

@@ -18,7 +18,7 @@ import sympy
 from sympy import Symbol
 
 from calculo.pasos import agrupa_semejantes, entre_parentesis, suma_texto, texto
-from i18n import tr
+from nucleo.i18n import tr
 
 Ecuacion = Tuple[Any, Any]  # (lado izquierdo, lado derecho)
 

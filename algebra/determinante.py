@@ -21,7 +21,7 @@ import sympy
 
 from algebra.matrix_logic import MotorMatrices
 from calculo.pasos import PasoCalculo, entre_parentesis, texto, texto_paso
-from i18n import tr
+from nucleo.i18n import tr
 
 # Más allá, el desarrollo por cofactores es demasiado largo para leerlo
 TAMANO_MAXIMO = 4

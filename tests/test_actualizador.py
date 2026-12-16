@@ -10,8 +10,11 @@ import re
 
 import pytest
 
-import actualizador as act
+from nucleo import actualizador as act
 from _version import __version__
+
+# compilar.py y setup_script.iss están en la raíz del proyecto, un nivel por encima de tests/
+RAIZ_PROYECTO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 INSTALADOR = b"MZ" + b"instalador de prueba " * 10000  # unos 200 KB: varios bloques
 
@@ -100,7 +103,7 @@ def test_etiqueta_no_valida():
 
 def test_patron_coincide_con_el_instalador_de_compilar():
     """compilar.py nombra el instalador así; si cambia, el actualizador no lo encontraría."""
-    fuente = open(os.path.join(os.path.dirname(act.__file__), "compilar.py"), encoding="utf-8").read()
+    fuente = open(os.path.join(RAIZ_PROYECTO, "compilar.py"), encoding="utf-8").read()
     plantilla = re.search(r'f"(setup-calculadora-accesible-v\{__version__\}\.exe)"', fuente).group(1)
     assert act.PATRON_INSTALADOR.match(plantilla.replace("{__version__}", "1.4.0"))
 
@@ -226,5 +229,5 @@ def test_permiso_rechazado(monkeypatch):
 
 def test_el_instalador_vuelve_a_abrir_la_calculadora():
     """setup_script.iss reconoce el parámetro /ACTUALIZAR=1 que pasa instalar()."""
-    iss = open(os.path.join(os.path.dirname(act.__file__), "setup_script.iss"), encoding="utf-8").read()
+    iss = open(os.path.join(RAIZ_PROYECTO, "setup_script.iss"), encoding="utf-8").read()
     assert "{param:ACTUALIZAR|0}" in iss and "Check: EsActualizacion" in iss

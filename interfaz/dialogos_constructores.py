@@ -3,8 +3,8 @@ import threading
 
 import wx
 
-from constructores_matematicos import CONSTRUCTORES, ErrorCampoConstructor, construir_expresion
-from i18n import tr
+from interfaz.constructores_matematicos import CONSTRUCTORES, ErrorCampoConstructor, construir_expresion
+from nucleo.i18n import tr
 
 
 class DialogoConstructor(wx.Dialog):
@@ -23,7 +23,7 @@ class DialogoConstructor(wx.Dialog):
             control = wx.TextCtrl(self, value=inicial if indice == 0 else campo.sugerencia,
                                   name=etiqueta, size=(360, -1))
             self.campos[campo.clave] = control
-            from herramientas_matematicas import instalar_menu
+            from interfaz.herramientas_matematicas import instalar_menu
             instalar_menu(self, control)
             sizer.Add(control, 0, wx.EXPAND | wx.ALL, 10)
         botones = wx.StdDialogButtonSizer()
@@ -89,13 +89,13 @@ class DialogoConstructor(wx.Dialog):
 
 def solicitar_expresion(parent, tipo, inicial=""):
     if tipo == "catalogo":
-        from herramientas_matematicas import solicitar_catalogo
+        from interfaz.herramientas_matematicas import solicitar_catalogo
         return solicitar_catalogo(parent, inicial)
     if tipo.startswith("constante:"):
-        from herramientas_matematicas import CONSTANTES
+        from interfaz.herramientas_matematicas import CONSTANTES
         return next(v for v, _ in CONSTANTES if v == tipo.split(":", 1)[1])
     if tipo.startswith("funcion:"):
-        from herramientas_matematicas import DialogoFuncion
+        from interfaz.herramientas_matematicas import DialogoFuncion
         dialogo = DialogoFuncion(parent, tipo.split(":", 1)[1], inicial)
     else:
         dialogo = DialogoConstructor(parent, tipo, inicial)
