@@ -15,7 +15,8 @@ USER MANUAL: ACCESSIBLE SCIENTIFIC CALCULATOR
            so the result is read to you step by step.
 
 3. KEYBOARD SHORTCUTS (MEMORIZE THESE)
-   [Ctrl + Enter]     : CALCULATE (basic arithmetic, equations, systems).
+   [Ctrl + Enter]     : CALCULATE (basic arithmetic, equations, systems,
+                        differential equations with y', dy/dx or dx and dy).
    [Ctrl + S]         : SIMPLIFY an expression.
    [Ctrl + F]         : FACTOR a polynomial.
    [Ctrl + D]         : DIFFERENTIATE a function.
@@ -37,6 +38,12 @@ USER MANUAL: ACCESSIBLE SCIENTIFIC CALCULATOR
    [Ctrl + E]         : EXPORT the result to a file.
    [Ctrl + H]         : View the calculation HISTORY.
    [Ctrl + Shift + P] : Show or hide the STEP-BY-STEP explanation.
+   [Alt + Down]       : In Results, go to the NEXT STEP of the explanation.
+   [Alt + Up]         : In Results, go to the PREVIOUS STEP (or to the
+                        start of the current one). After the jump, read
+                        the line with your screen reader (in NVDA,
+                        NVDA + Up arrow). If there are no more steps,
+                        the cursor stays where it was.
    [F1]               : Show this help.
    [Alt]              : Open the menu bar.
    2x2 systems by substitution, equalization or elimination:
@@ -137,7 +144,10 @@ USER MANUAL: ACCESSIBLE SCIENTIFIC CALCULATOR
    - Differential equation: Type "y' = 2*x*y" (dy/dx also
      works). Press Ctrl+Shift+R. Result: y = C*exp(x^2). For an
      initial condition, add it after a comma: "y' = 2*x*y,
-     y(0) = 3" gives y = 3*exp(x^2). First the type of equation
+     y(0) = 3" gives y = 3*exp(x^2). The equation, the conditions
+     and the equations of a system can also go on separate lines.
+     Ctrl+Enter recognizes the differential equation (by y', dy/dx
+     or dx and dy). First the type of equation
      is stated. If it is separable, y' = g(x)*h(y): the variables
      are separated, each side is integrated with the Integrate
      steps, y is isolated (the constant C absorbs numbers, signs
@@ -204,7 +214,9 @@ USER MANUAL: ACCESSIBLE SCIENTIFIC CALCULATOR
      ("y*y'' = y'^2"): with p = y' it goes down to first order. Other types are solved by SymPy,
      without steps, with a note.
    - Limit: Type 'sin(x)/x'. Press Ctrl+L.
-     Variable: x. Approaches: 0.
+     Approaches: 0. The variable is only asked for when the
+     expression has several (the same in Nth derivative,
+     Ctrl+Shift+D).
      For a one-sided limit, type the value followed by + or -,
      for example 0+ (from the right) or 0- (from the left).
      For infinity type oo, or -oo for minus infinity.
@@ -253,7 +265,9 @@ USER MANUAL: ACCESSIBLE SCIENTIFIC CALCULATOR
      asks which one you want to work with. Use the arrow keys
      to choose in the dialog and press Enter.
    - Syntax error? Check that you closed all parentheses
-     and used '*' between a variable and a function.
+     and used '*' between a variable and a function. In
+     Differentiate, Integrate, Limit and the other operations that
+     ask for data, the error is reported before those dialogs open.
    - Does it say a calculation is in progress? Wait for it to finish,
      or press Cancel in the 'Calculating' dialog.
 
@@ -283,7 +297,10 @@ USER MANUAL: ACCESSIBLE SCIENTIFIC CALCULATOR
                         current result again: you can copy or export it.
      - Alt + U        : Use input: puts the expression back in the input
                         box so you can edit it and calculate again.
-     - Delete         : Remove that calculation from the history.
+     - Ctrl + C       : Copy the result of that calculation without
+                        closing the history (also Alt + P).
+     - Delete         : Remove that calculation from the history. If the
+                        history becomes empty, focus moves to Close.
      - Escape         : Close the history.
    [Ctrl + Shift + E] : Export the whole history to a file
                         (same formats as a single result).

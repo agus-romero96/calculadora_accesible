@@ -62,7 +62,8 @@ class Operacion:
     separador_antes: bool = False
     # Submenú con una opción por variante (código -> nombre N_); el código es el último argumento del método
     variantes: Dict[str, str] = field(default_factory=dict)
-    # Solo para los datos "expresion_variable", "variable_limites", "variable_punto" y "variable_orden_punto": verbo de "¿Respecto a cuál desea {operacion}?" y si,
+    # Solo para los datos que piden la variable ("expresion_variable", "variable_limites", "variable_punto",
+    # "variable_orden_punto", "variable_orden" y "variable_tendencia"): verbo de "¿Respecto a cuál desea {operacion}?" y si,
     # sin variables en la expresión (una constante), hay que pedirla (integrar 5 necesita la variable)
     verbo: str = ""
     variable_obligatoria: bool = False
@@ -81,7 +82,7 @@ REGISTRO: List[Operacion] = [
               menu="calculo", etiqueta=N_("Derivar"), atajo="Ctrl+D", verbo=N_("derivar")),
     Operacion("derivada_n", N_("Derivada de orden N"), "derivada_enecima", "variable_orden",
               N_("la derivada de orden {orden}"),
-              menu="calculo", etiqueta=N_("Derivada Orden N"), atajo="Ctrl+Shift+D"),
+              menu="calculo", etiqueta=N_("Derivada Orden N"), atajo="Ctrl+Shift+D", verbo=N_("derivar")),
     Operacion("integrar", N_("Integral indefinida"), "integrar", "expresion_variable", N_("la integral"),
               menu="calculo", etiqueta=N_("Integrar"), atajo="Ctrl+I", separador_antes=True,
               verbo=N_("integrar"), variable_obligatoria=True),
@@ -90,7 +91,7 @@ REGISTRO: List[Operacion] = [
               menu="calculo", etiqueta=N_("Integral definida"), atajo="Ctrl+Shift+I",
               verbo=N_("integrar"), variable_obligatoria=True),
     Operacion("limite", N_("Límite"), "limite", "variable_tendencia", N_("el límite"),
-              menu="calculo", etiqueta=N_("Límite"), atajo="Ctrl+L"),
+              menu="calculo", etiqueta=N_("Límite"), atajo="Ctrl+L", verbo=N_("calcular el límite")),
     Operacion("tangente", N_("Recta tangente y normal"), "recta_tangente", "variable_punto",
               N_("la recta tangente"),
               menu="calculo", etiqueta=N_("Recta &tangente y normal"), atajo="Ctrl+T", separador_antes=True,
@@ -284,6 +285,13 @@ class CoreMatematico:
         res = self.router.calcular(expresion, variable, tendencia)
         expr = self._expresion(expresion)
         planteamiento = None
+        if expr is not None:
+            try:
+                # La variable usada, también si la interfaz no la pidió (una sola en la expresión):
+                # así aparece al resumir y al exportar
+                variable = str(self.router._resolver_var(expr, variable))
+            except Exception:
+                pass
         if not res.es_error and expr is not None:
             try:
                 var = self.router._resolver_var(expr, variable)

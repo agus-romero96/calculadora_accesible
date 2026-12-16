@@ -1,8 +1,8 @@
 import multiprocessing
 import os
+import re
 import sys
 import threading
-import time
 
 import wx
 import wx.lib.dialogs
@@ -13,11 +13,13 @@ from nucleo import exportar
 from nucleo import i18n
 from nucleo.i18n import N_, tr
 from nucleo.historial import Historial, ruta_historial
+from nucleo.parser_matematico import ParserMatematico
 from nucleo.proceso_calculo import ProcesoCalculo
 from nucleo.puente import OPERACION, REGISTRO, CoreMatematico, ResultadoOperacion
 from interfaz import ventana_historial
 from interfaz import interfaz_guiada
 from interfaz.herramientas_matematicas import instalar_menu, boton_catalogo
+from interfaz.portapapeles import poner_en_portapapeles
 from _version import __version__
 
 
@@ -28,6 +30,54 @@ def es_instalada() -> bool:
 
 def texto_info():
     return tr("Escriba su expresión. F1 Ayuda. Alt para menús.")
+
+
+# --- NAVEGACIÓN POR PASOS EN EL CUADRO DE RESULTADOS (Alt+Abajo / Alt+Arriba) ---
+
+_INICIO_DE_PASO = re.compile(r"^\d+\. ", re.MULTILINE)
+
+
+def inicios_de_pasos(texto: str) -> list:
+    """
+    Posiciones (índices en el texto) donde empieza cada paso numerado ("1. ", "2. "...)
+    de la sección "PASO A PASO:" / "STEP BY STEP:". Lista vacía si no hay esa sección.
+    Solo cuentan las líneas que empiezan por el número: los detalles van sangrados.
+    """
+    encabezados = {tr("PASO A PASO:"), "PASO A PASO:", "STEP BY STEP:"}
+    posicion = 0
+    for linea in texto.splitlines(keepends=True):
+        posicion += len(linea)
+        if linea.strip() in encabezados:
+            return [m.start() for m in _INICIO_DE_PASO.finditer(texto, posicion)]
+    return []
+
+
+def paso_vecino(inicios: list, actual: int, direccion: int):
+    """Inicio del paso siguiente (direccion > 0) o anterior (< 0) a la posición actual; None si no hay."""
+    if direccion > 0:
+        return next((p for p in inicios if p > actual), None)
+    return next((p for p in reversed(inicios) if p < actual), None)
+
+
+# --- Ctrl+Enter: ¿es una ecuación diferencial? ---
+
+# y', y'', x' (también con los apóstrofes tipográficos) o dy/dx, d2y/dx2, dy(x)/dx, dx/dt
+_DERIVADA_ORDINARIA = re.compile(
+    r"[a-z]\s*['’′]"
+    r"|(?<![a-z_])d\s*\^?\s*\d*\s*[a-z](?:\(\s*[a-z]\s*\))?\s*/\s*d\s*[a-z]")
+# Diferenciales sueltos (forma M dx + N dy = 0): dx, dy... como palabra aparte
+_DIFERENCIAL = re.compile(r"(?<![a-z0-9_])d([a-z])(?![a-z0-9_(])")
+
+
+def es_ecuacion_diferencial(texto: str) -> bool:
+    """True si la entrada es una ecuación (tiene =) escrita con derivadas ordinarias o diferenciales."""
+    if "=" not in texto:
+        return False
+    minusculas = texto.lower()
+    if _DERIVADA_ORDINARIA.search(minusculas):
+        return True
+    # Con dos diferenciales distintos (dx y dy): un solo "dx" puede ser un producto d*x
+    return len(set(_DIFERENCIAL.findall(minusculas))) >= 2
 
 
 class CalculadoraAccesible(wx.Frame):
@@ -48,6 +98,8 @@ class CalculadoraAccesible(wx.Frame):
         # Los cálculos se hacen en un proceso aparte, que se puede detener al cancelar.
         # Aquí solo se usa el núcleo para detectar variables (rápido) antes de los diálogos.
         self.core = (nucleo or CoreMatematico)()
+        # Para validar la sintaxis antes de pedir datos con diálogos (variable, límites, orden...)
+        self.parser = ParserMatematico()
         self.proceso = ProcesoCalculo(fabrica=nucleo)
         # Último resultado mostrado (ResultadoOperacion): lo que se copia y se exporta
         self.ultimo_resultado = None
@@ -61,6 +113,8 @@ class CalculadoraAccesible(wx.Frame):
         # Estado del cálculo en segundo plano. _calculo_actual es un "token" único por
         # cálculo: si el usuario cancela, se pone a None y el resultado tardío se descarta.
         self._calculo_actual = None
+        # Hilo que detiene el proceso de cálculo tras Cancelar (la interfaz no lo espera)
+        self._hilo_cancelacion = None
         self._dlg_progreso = None
         self._timer_aviso = None
         self._timer_pulso = wx.Timer(self)
@@ -84,6 +138,8 @@ class CalculadoraAccesible(wx.Frame):
         # Detiene el proceso de cálculo, aunque esté a mitad de un cálculo
         self._calculo_actual = None
         self._cerrar_progreso()
+        if self._hilo_cancelacion is not None:
+            self._hilo_cancelacion.join(10)  # que no arranque otro proceso tras cerrar
         self.proceso.cerrar()
         event.Skip()
 
@@ -123,7 +179,7 @@ class CalculadoraAccesible(wx.Frame):
         sizer_main = wx.BoxSizer(wx.VERTICAL)
 
         # Info
-        self.lbl_info = wx.TextCtrl(panel, style=wx.TE_READONLY | wx.BORDER_NONE)
+        self.lbl_info = TextoInformativo(panel, style=wx.TE_READONLY | wx.BORDER_NONE)
         self.lbl_info.SetBackgroundColour(panel.GetBackgroundColour())
         sizer_main.Add(self.lbl_info, flag=wx.EXPAND | wx.ALL, border=10)
 
@@ -157,6 +213,7 @@ class CalculadoraAccesible(wx.Frame):
         self.output_text = wx.TextCtrl(panel, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2)
         self.output_text.SetFont(wx.Font(12, wx.FONTFAMILY_ROMAN, wx.FONTSTYLE_NORMAL, wx.FONTWEIGHT_NORMAL))
         self.output_text.SetBackgroundColour(wx.Colour(250, 250, 250))
+        self.output_text.Bind(wx.EVT_KEY_DOWN, self._on_tecla_resultados)
         sizer_main.Add(self.output_text, proportion=2, flag=wx.EXPAND | wx.ALL, border=10)
 
         self.panel = panel
@@ -319,6 +376,26 @@ class CalculadoraAccesible(wx.Frame):
         self.output_text.SetInsertionPoint(0)
         self.output_text.SetFocus()
 
+    # Alt+Abajo / Alt+Arriba en Resultados: al inicio del paso siguiente o anterior
+    TECLAS_PASO = {wx.WXK_DOWN: 1, wx.WXK_NUMPAD_DOWN: 1, wx.WXK_UP: -1, wx.WXK_NUMPAD_UP: -1}
+
+    def _on_tecla_resultados(self, event):
+        direccion = self.TECLAS_PASO.get(event.GetKeyCode())
+        if direccion is None or event.GetModifiers() != wx.MOD_ALT:
+            event.Skip()  # el resto de teclas sigue su curso (lectura con el lector de pantalla)
+            return
+        self.saltar_paso(direccion)  # sin Skip: sin paso al que ir, no se mueve ni pita
+
+    def saltar_paso(self, direccion: int) -> bool:
+        """Mueve el cursor al inicio del paso siguiente (1) o anterior (-1). False si no hay."""
+        destino = paso_vecino(inicios_de_pasos(self.output_text.GetValue()),
+                              self.output_text.GetInsertionPoint(), direccion)
+        if destino is None:
+            return False
+        self.output_text.SetInsertionPoint(destino)
+        self.output_text.ShowPosition(destino)
+        return True
+
     # --- CÁLCULO EN SEGUNDO PLANO ---
     # SymPy puede tardar segundos (o no terminar) en simplify/limit/integrate.
     # Si se ejecutara en el hilo de la interfaz, la ventana se congelaría sin que
@@ -340,9 +417,13 @@ class CalculadoraAccesible(wx.Frame):
         self._calculo_actual = token
         self.lbl_info.SetValue(tr("Calculando: {descripcion}...", descripcion=descripcion))
         entrada = self.input_text.GetValue().strip()
+        # Si se acaba de cancelar otro cálculo, este espera a que haya un proceso nuevo
+        cancelacion = getattr(self, "_hilo_cancelacion", None)
 
         def trabajo():
             try:
+                if cancelacion is not None:
+                    cancelacion.join()  # si se acaba de cancelar, espera al proceso nuevo
                 resultado = self.proceso.calcular(metodo, *args)
                 if resultado is None:
                     return  # cancelado: el proceso ya se detuvo
@@ -384,13 +465,17 @@ class CalculadoraAccesible(wx.Frame):
             self._dlg_progreso = None
 
     def _cancelar_calculo(self):
-        # Se detiene el proceso de cálculo (y se arranca otro para el siguiente cálculo).
-        # El token deja de coincidir, por si el resultado llegó justo antes.
+        # El token deja de coincidir, por si el resultado llegó justo antes. El diálogo se
+        # cierra y el foco vuelve a la entrada al instante; detener el proceso de cálculo
+        # (y arrancar otro para el siguiente) espera a que termine, y eso va en un hilo
+        # aparte para que la ventana no se congele. Un cálculo nuevo espera a ese hilo.
         self._calculo_actual = None
-        self.proceso.cancelar()
         self._cerrar_progreso()
         self.lbl_info.SetValue(tr("Cálculo cancelado.") + " " + texto_info())
         self.input_text.SetFocus()
+        self._hilo_cancelacion = threading.Thread(target=self.proceso.cancelar, daemon=True,
+                                                  name="CalculadoraAccesible-cancelar")
+        self._hilo_cancelacion.start()
 
     def _finalizar_calculo(self, token, resultado, al_finalizar=None):
         if token is not self._calculo_actual:
@@ -424,11 +509,11 @@ class CalculadoraAccesible(wx.Frame):
             finally:
                 dlg.Destroy()
 
-        # Caso 2: Integrar constante (0 variables) -> Preguntar
+        # Caso 2: Integrar constante (0 variables) -> Preguntar (vacío = cancelar)
         if len(vars_detectadas) == 0 and op.variable_obligatoria:
             return self._pedir_texto(
                 tr("Está integrando una constante.\n¿Cuál es la variable de integración? (ej: x, t)"),
-                tr("Variable Requerida"))
+                tr("Variable Requerida")) or None
 
         # Caso 3: Una sola variable o constante en derivada -> Dejar pasar (el motor manejará defaults)
         return None
@@ -455,7 +540,9 @@ class CalculadoraAccesible(wx.Frame):
     def on_evaluar_inteligente(self, event):
         txt = self.obtener_texto()
         if not txt: return
-        if "\n" in txt and "=" in txt:
+        if es_ecuacion_diferencial(txt):
+            clave = "edo"  # y' = 2*x*y, dy/dx = x, (x+y) dx + x dy = 0 (también en varias líneas)
+        elif "\n" in txt and "=" in txt:
             clave = "gauss"
         elif any(signo in txt for signo in "=<>≤≥"):
             clave = "ecuacion"  # una sola línea con =, < o >: ecuación o inecuación
@@ -490,7 +577,24 @@ class CalculadoraAccesible(wx.Frame):
     def _datos_lineas(self, txt, op):
         return (txt.split('\n'),), {}
 
+    def _sintaxis_valida(self, txt) -> bool:
+        """
+        Comprueba la expresión antes de pedir más datos: con un error de sintaxis (sin(x sin
+        cerrar) no se detectan variables, y antes se pedía "la variable de integración" o
+        tres datos seguidos antes de avisar. Si falla, lo dice y devuelve el foco a la entrada.
+        """
+        try:
+            self.parser.parsear(txt)
+        except Exception as e:
+            wx.MessageBox(tr("La expresión tiene un error de sintaxis:\n{error}", error=e),
+                          tr("Error de sintaxis"), wx.OK | wx.ICON_ERROR)
+            self.input_text.SetFocus()
+            return False
+        return True
+
     def _datos_expresion_variable(self, txt, op):
+        if not self._sintaxis_valida(txt):
+            return None
         # Pregunta preventiva si hay varias variables (o ninguna, si la variable es obligatoria)
         var_elegida = self._resolver_ambiguedad_variable(txt, op)
 
@@ -543,10 +647,23 @@ class CalculadoraAccesible(wx.Frame):
         if punto is None: return None
         return (txt, var, orden, punto), {"orden": orden}
 
+    def _variable_detectada(self, txt, op):
+        """
+        Variable como al derivar: se pregunta solo si hay varias. Con una sola se usa esa
+        (y queda en el resultado); sin ninguna, None (el motor usa x). None, None: cancelado.
+        """
+        datos = self._datos_expresion_variable(txt, op)
+        if datos is None:
+            return None, None
+        (_, var), _ = datos
+        if var is None:
+            detectadas = self.core.DetectarVariables(txt)
+            var = detectadas[0] if len(detectadas) == 1 else None
+        return True, var
+
     def _datos_variable_orden(self, txt, op):
-        # Aquí siempre preguntamos porque es avanzado
-        var = self._pedir_texto(tr("Variable:"), tr("Derivada N"))
-        if var is None: return None
+        seguir, var = self._variable_detectada(txt, op)
+        if seguir is None: return None
 
         orden_txt = self._pedir_texto(tr("Orden (número entero mayor o igual que 1):"), tr("Derivada N"))
         if orden_txt is None: return None
@@ -558,8 +675,8 @@ class CalculadoraAccesible(wx.Frame):
         return (txt, var, orden), {"orden": orden}
 
     def _datos_variable_tendencia(self, txt, op):
-        var = self._pedir_texto(tr("Variable:"), tr("Límite"))
-        if var is None: return None
+        seguir, var = self._variable_detectada(txt, op)
+        if seguir is None: return None
 
         tendencia = self._pedir_texto(
             tr("Tendencia (ej: 0, 2, oo, -oo; para un límite lateral agregue + o -, ej: 0+):"),
@@ -596,22 +713,8 @@ class CalculadoraAccesible(wx.Frame):
 
     @staticmethod
     def _poner_en_portapapeles(texto) -> bool:
-        """
-        En Windows el portapapeles puede estar ocupado un instante (el historial del
-        portapapeles, el lector de pantalla u otro programa lo abren tras cada cambio),
-        así que se reintenta. Flush() deja el texto disponible aunque se cierre la calculadora.
-        """
-        for _ in range(10):
-            if wx.TheClipboard.Open():
-                try:
-                    copiado = wx.TheClipboard.SetData(wx.TextDataObject(texto))
-                finally:
-                    wx.TheClipboard.Close()
-                if copiado:
-                    wx.TheClipboard.Flush()
-                    return True
-            time.sleep(0.05)
-        return False
+        """Copia con reintentos (interfaz/portapapeles.py; también la usa el historial)."""
+        return poner_en_portapapeles(texto)
 
     def _copiar(self, texto, descripcion):
         """Copia al portapapeles y lo confirma con un diálogo (el lector de pantalla lo lee)."""
@@ -875,6 +978,18 @@ class CalculadoraAccesible(wx.Frame):
         # que se pueda copiar o exportar.
         self.ultimo_resultado = None
         self._mostrar_texto(manual)
+
+
+class TextoInformativo(wx.TextCtrl):
+    """
+    (Va después de CalculadoraAccesible: algunas pruebas toman la primera clase de este archivo.)
+    Cuadro de solo lectura con el estado ("Calculando...", "Cálculo cancelado."). No entra
+    en la cadena de Tab: era un paso vacío entre Resultados y Entrada. Se sigue pudiendo
+    leer con el lector de pantalla (navegación de objetos) y SetValue/GetValue no cambian.
+    """
+
+    def AcceptsFocusFromKeyboard(self):
+        return False
 
 
 if __name__ == "__main__":

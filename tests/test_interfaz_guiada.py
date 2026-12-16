@@ -12,6 +12,7 @@ from interfaz import dialogos_constructores
 from interfaz.constructores_matematicos import construir_raiz
 from nucleo.puente import OPERACION
 from nucleo.parser_matematico import ParserMatematico
+from main import es_ecuacion_diferencial
 
 
 @pytest.mark.parametrize('clave,datos,esperado', [
@@ -91,11 +92,13 @@ def handlers(*nombres, **entorno):
     return entorno
 
 
-@pytest.mark.parametrize('entrada,clave', [('2+2', 'evaluar'), ('x=2', 'ecuacion'), ('x=2\ny=3', 'gauss')])
+@pytest.mark.parametrize('entrada,clave', [('2+2', 'evaluar'), ('x=2', 'ecuacion'), ('x=2\ny=3', 'gauss'),
+                                         ("y' = 2*x*y", 'edo'), ("y' = y\ny(0) = 1", 'edo')])
 def test_modo_libre(entrada, clave):
     llamadas = []
     falso = SimpleNamespace(obtener_texto=lambda: entrada, _calcular=lambda *a: llamadas.append(a))
-    handlers('on_evaluar_inteligente', OPERACION=OPERACION)['on_evaluar_inteligente'](falso, None)
+    handlers('on_evaluar_inteligente', OPERACION=OPERACION,
+             es_ecuacion_diferencial=es_ecuacion_diferencial)['on_evaluar_inteligente'](falso, None)
     assert llamadas == [(OPERACION[clave], entrada)]
 
 
