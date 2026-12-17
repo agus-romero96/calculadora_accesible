@@ -9,7 +9,8 @@ tras cambiar main.py:
 Comprueba: cálculos rápidos y lentos en el proceso de cálculo, el diálogo
 "Calculando", la cancelación (que detiene de verdad el proceso), errores
 inesperados del cálculo, los menús, copiar al portapapeles, exportar, el cambio
-de idioma, la ayuda (F1), que cada operación del registro (puente.REGISTRO) pide
+de idioma, la ayuda (F1, en su propia ventana, que se cierra con Escape), los
+atajos de teclado Ctrl+N, F6 y Escape en Resultados, que cada operación del registro (puente.REGISTRO) pide
 sus datos y llama a su método, y que al cerrar la ventana termina el proceso de cálculo.
 wx.MessageBox y el diálogo de guardar se sustituyen para que nada modal bloquee, y
 el cambio de idioma no se guarda (no altera la preferencia del usuario). El
@@ -192,10 +193,66 @@ def paso8():  # derivar con variable elegida
     cuando_libre(paso9)
 
 
-def paso9():  # cambio de idioma
+def ayuda_con_escape(nombre, comprobar_texto):
+    """
+    Abre la ayuda (F1) de verdad, comprueba su ventana y la cierra con Escape. Devuelve
+    el control que tiene el foco al volver. El cuadro de Resultados no debe cambiar.
+    """
+    from interfaz.dialogo_ayuda import DialogoAyuda
+    visto = {}
+
+    def revisar():
+        dlg = next((v for v in wx.GetTopLevelWindows() if isinstance(v, DialogoAyuda) and v.IsModal()), None)
+        visto["abierta"] = dlg is not None
+        if dlg is None:
+            return
+        visto["texto"] = comprobar_texto(dlg.texto.GetValue())
+        visto["foco"] = wx.Window.FindFocus() is dlg.texto and dlg.texto.GetInsertionPoint() == 0
+        visto["solo_lectura"] = not dlg.texto.IsEditable()
+        tecla = wx.KeyEvent(wx.wxEVT_CHAR_HOOK)
+        tecla.SetKeyCode(wx.WXK_ESCAPE)
+        tecla.SetEventObject(dlg.texto)
+        dlg.GetEventHandler().ProcessEvent(tecla)
+        # Respaldo: si Escape no la cerrara, se cierra igual para no bloquear el resto
+        wx.CallLater(2000, lambda: dlg and dlg.IsModal() and dlg.EndModal(wx.ID_ABORT))
+
+    previo = f.output_text.GetValue()
+    f.input_text.SetFocus()
+    wx.CallLater(300, revisar)
+    f.mostrar_ayuda(None)  # modal: vuelve al cerrarse
+    check(f"{nombre}: se abre en una ventana aparte", visto.get("abierta"))
+    check(f"{nombre}: texto del manual", visto.get("texto"))
+    check(f"{nombre}: foco al principio del manual", visto.get("foco"))
+    check(f"{nombre}: cuadro de solo lectura", visto.get("solo_lectura"))
+    check(f"{nombre}: Escape la cierra", not any(isinstance(v, DialogoAyuda) and v.IsModal()
+                                                 for v in wx.GetTopLevelWindows()))
+    check(f"{nombre}: no borra el resultado", f.output_text.GetValue() == previo)
+    check(f"{nombre}: el foco vuelve a la entrada", wx.Window.FindFocus() is f.input_text)
+
+
+def teclado():  # Ctrl+N, F6 y Escape en Resultados
+    ops = f.GetMenuBar().GetMenu(f.GetMenuBar().FindMenu("Operaciones"))
+    guiado = next(i for i in ops.GetMenuItems() if i.GetItemLabelText() == "Nuevo cálculo guiado")
+    check("Ctrl+N: en «Nuevo cálculo guiado»",
+          (guiado.GetAccel().GetFlags(), guiado.GetAccel().GetKeyCode()) == (wx.ACCEL_CTRL, ord("N")))
+    f.input_text.SetFocus()
+    check("F6: de la entrada a Resultados", f.alternar_foco() is f.output_text
+          and wx.Window.FindFocus() is f.output_text)
+    check("F6: de Resultados a la entrada", f.alternar_foco() is f.input_text
+          and wx.Window.FindFocus() is f.input_text)
+    f.btn_calc.SetFocus()
+    check("F6: desde un botón, a Resultados", f.alternar_foco() is f.output_text)
+    tecla = wx.KeyEvent(wx.wxEVT_KEY_DOWN)
+    tecla.SetKeyCode(wx.WXK_ESCAPE)
+    f.output_text.SetFocus()
+    f._on_tecla_resultados(tecla)
+    check("Escape en Resultados: vuelve a la entrada", wx.Window.FindFocus() is f.input_text)
+
+
+def paso9():  # ayuda, atajos de teclado y cambio de idioma
     check("derivar vía fachada con variable elegida", f.output_text.GetValue().startswith("RESULTADO: 2*x*y"))
-    f.mostrar_ayuda(None)
-    check("ayuda: menciona Ctrl+G y 2x", "Ctrl + G" in f.output_text.GetValue() and "x*sin(x)" in f.output_text.GetValue())
+    ayuda_con_escape("ayuda", lambda t: "Ctrl + G" in t and "x*sin(x)" in t and "[F6]" in t and "[Ctrl + N]" in t)
+    teclado()
     f.on_idioma("en")
     mb = f.GetMenuBar()
     check("inglés: menús traducidos", mb.FindMenu("Calculus") != wx.NOT_FOUND and mb.FindMenu("Result") != wx.NOT_FOUND)
@@ -206,8 +263,7 @@ def paso9():  # cambio de idioma
     f.input_text.SetValue("x^3"); f.on_operacion("derivar")
     def despues():
         check("inglés: resultado traducido", f.output_text.GetValue().startswith("RESULT: 3*x**2"))
-        f.mostrar_ayuda(None)
-        check("inglés: ayuda en inglés", f.output_text.GetValue().startswith("USER MANUAL"))
+        ayuda_con_escape("inglés: ayuda", lambda t: t.startswith("USER MANUAL") and "[F6]" in t)
         f.on_idioma("es")
         check("vuelta a español", f.GetMenuBar().FindMenu("Cálculo") != wx.NOT_FOUND
               and f.lbl_info.GetValue().startswith("Escriba"))

@@ -236,7 +236,7 @@ def test_atajos_sin_colisiones(opciones_por_defecto, mensajes):
     for esperado in ("Ctrl+S", "Ctrl+F", "Ctrl+D", "Ctrl+Shift+D", "Ctrl+I", "Ctrl+Shift+I", "Ctrl+L",
                      "Ctrl+T", "Ctrl+Shift+X", "Ctrl+Shift+T", "Ctrl+J", "Ctrl+Shift+R", "Ctrl+R",
                      "Ctrl+G", "Ctrl+M", "Ctrl+K", "Ctrl+Shift+C", "Ctrl+Shift+A", "Ctrl+Shift+L",
-                     "Ctrl+Shift+M", "Ctrl+E", "Ctrl+H", "Ctrl+Shift+E", "Ctrl+Shift+P", "F1"):
+                     "Ctrl+Shift+M", "Ctrl+E", "Ctrl+H", "Ctrl+Shift+E", "Ctrl+Shift+P", "F1", "Ctrl+N"):
         entrada = wx.AcceleratorEntry()
         assert entrada.FromString(esperado)
         assert (entrada.GetFlags(), entrada.GetKeyCode()) in atajos, esperado

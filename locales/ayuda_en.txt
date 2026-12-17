@@ -11,8 +11,10 @@ USER MANUAL: ACCESSIBLE SCIENTIFIC CALCULATOR
    Step A: Type your formula (e.g. 2+2) in the input box.
    Step B: Choose what to do (Calculate, Differentiate, Integrate).
            You can use the menu or the keyboard shortcuts.
-   Step C: Focus moves automatically to this box
+   Step C: Focus moves automatically to the Results box
            so the result is read to you step by step.
+   Step D: Press Escape (or F6) to go back to the input and type
+           another expression. The result stays in its box.
 
 3. KEYBOARD SHORTCUTS (MEMORIZE THESE)
    [Ctrl + Enter]     : CALCULATE (basic arithmetic, equations, systems,
@@ -40,13 +42,22 @@ USER MANUAL: ACCESSIBLE SCIENTIFIC CALCULATOR
    [Ctrl + Shift + P] : Show or hide the STEP-BY-STEP explanation.
    [Ctrl + ,]         : OPTIONS AND LANGUAGE (language, step by step
                         and updates).
+   [Ctrl + N]         : NEW GUIDED CALCULATION (field-by-field form).
+   [F6]               : Move from the input to Results and from Results
+                        to the input. From any other control (a button,
+                        for example) it goes to Results. If there are no
+                        results yet, the screen reader says it is blank.
+   [Escape]           : In Results, go back to the input.
    [Alt + Down]       : In Results, go to the NEXT STEP of the explanation.
    [Alt + Up]         : In Results, go to the PREVIOUS STEP (or to the
                         start of the current one). After the jump, read
                         the line with your screen reader (in NVDA,
                         NVDA + Up arrow). If there are no more steps,
                         the cursor stays where it was.
-   [F1]               : Show this help.
+   [F1]               : Show this help in a separate window. Read it with
+                        the arrow keys; Tab moves to the Close button.
+                        Escape (or Close) closes it and returns to where
+                        you were, without erasing the result on screen.
    [Alt]              : Open the menu bar.
    2x2 systems by substitution, equalization or elimination:
    Algebra menu, '2x2 system by classical method' submenu.
@@ -352,7 +363,7 @@ USER MANUAL: ACCESSIBLE SCIENTIFIC CALCULATOR
    To stop checking at startup, uncheck 'Check for updates at
    startup' in 'Options and language' (Ctrl + comma).
 
-12. GUIDED CALCULATION ('New guided calculation' button or Operations menu)
+12. GUIDED CALCULATION (Ctrl + N, 'New guided calculation' button or Operations menu)
    It asks for the data in a form, field by field, so you do not
    have to remember how to type it in the input box.
    First choose the operation:
