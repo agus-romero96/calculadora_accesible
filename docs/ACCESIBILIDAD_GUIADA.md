@@ -115,7 +115,7 @@ Las pruebas automáticas (`tests/test_dialogo_opciones.py`) usan controles wx re
 
 ## Navegación por teclado (Ctrl+N, F6, Escape) y ayuda en su ventana (F1)
 
-Ctrl+N abre «Nuevo cálculo guiado» (menú Operaciones). F6 alterna el foco entre la entrada y Resultados (desde cualquier otro control lleva a Resultados) y Escape en Resultados vuelve a la entrada; Alt+Abajo, Alt+Arriba, Ctrl+C y las teclas de lectura siguen igual. F1 abre el manual en un diálogo modal (`interfaz/dialogo_ayuda.py`): cuadro de solo lectura «Manual de usuario» (foco inicial, al principio) y botón Cerrar; Escape, Cerrar o la X lo cierran y el foco vuelve al control de origen, sin tocar el cuadro de Resultados.
+Ctrl+N abre «Nuevo cálculo guiado» (menú Calcular; antes, Operaciones). F6 alterna el foco entre la entrada y Resultados (desde cualquier otro control lleva a Resultados) y Escape en Resultados vuelve a la entrada; Alt+Abajo, Alt+Arriba, Ctrl+C y las teclas de lectura siguen igual. F1 abre el manual en un diálogo modal (`interfaz/dialogo_ayuda.py`): cuadro de solo lectura «Manual de usuario» (foco inicial, al principio) y botón Cerrar; Escape, Cerrar o la X lo cierran y el foco vuelve al control de origen, sin tocar el cuadro de Resultados.
 
 Verificación manual pendiente con NVDA y JAWS reales, en español e inglés:
 
@@ -140,3 +140,16 @@ Probado con NVDA real por la persona usuaria (diciembre de 2026). Queda pendient
 - Simplificar, Factorizar, Resolver y Derivar con una sola variable siguen calculando sin abrir nada; con la entrada vacía se abre el formulario vacío.
 
 Las pruebas automáticas (`tests/test_flujo_unico_guiado.py`) usan diálogos wx reales y la ventana principal real; no certifican los anuncios de los lectores de pantalla.
+
+## Barra de menús en cuatro menús y exportar desde el historial
+
+La barra tiene Calcular, Resultado, Historial y Ayuda. Calcular: Evaluar (Ctrl+Enter), Nuevo cálculo guiado (Ctrl+N), un submenú por categoría del cálculo guiado (Aritmética y expresiones; Ecuaciones y sistemas; Matrices y álgebra lineal; Cálculo diferencial; Límites, integrales y EDO), Opciones e idioma (Ctrl+,) y Salir. Resultado: Mostrar el paso a paso, submenú Copiar como y Exportar a archivo. Historial: Ver historial. Ayuda: Ayuda (F1), Lista de atajos de teclado (en la ventana de ayuda) y Buscar actualizaciones. Las letras de Alt de los submenús se eligen para que no choquen en ningún idioma. La ventana del historial añade «Exportar operación...» (Alt+X) y «Exportar todo el historial...» (Alt+T), en el orden de Tab: lista, Mostrar, Usar entrada, Copiar resultado, Exportar operación, Exportar todo el historial, Eliminar, Borrar todo y Cerrar. Ctrl+Mayús+E sigue exportando el historial desde la ventana principal.
+
+Verificación manual pendiente con NVDA y JAWS reales, en español e inglés:
+
+- Alt: recorrer los cuatro menús; en Calcular, entrar en cada submenú con Flecha derecha y comprobar que se anuncian la operación y su atajo. Probar las letras de Alt de las categorías.
+- Ayuda > Lista de atajos de teclado: lectura de la lista con las flechas y cierre con Escape, con el foco de vuelta.
+- Historial: recorrer los botones con Tab; Exportar operación y Exportar todo el historial abren el diálogo Guardar como sobre el historial y, al terminar, el foco vuelve a la lista. Borrar todo y Suprimir hasta vaciar: el foco pasa a Cerrar.
+- Comprobar que siguen funcionando todos los atajos de las operaciones, Ctrl+Mayús+E y Ctrl+C en el historial.
+
+Las pruebas automáticas (`tests/test_menus_categorias.py`) usan menús y diálogos wx reales; no certifican los anuncios de los lectores de pantalla.

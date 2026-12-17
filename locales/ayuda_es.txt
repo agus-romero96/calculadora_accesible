@@ -64,8 +64,27 @@ MANUAL DE USUARIO: CALCULADORA CIENTÍFICA ACCESIBLE
                         Cerrar) la cierra y vuelve a donde estaba, sin
                         borrar el resultado que tuviera en pantalla.
    [Alt]              : Acceder a la barra de menús.
-   Sistemas 2x2 por sustitución, igualación o reducción:
-   menú Álgebra, submenú 'Sistema 2x2 por método clásico'.
+   Ayuda > Lista de atajos de teclado: todos los atajos en una
+   ventana de solo lectura, con el menú de cada uno (Escape la cierra).
+
+   LA BARRA DE MENÚS tiene cuatro menús:
+     - Calcular  : Evaluar (Ctrl + Enter), Nuevo cálculo guiado
+                   (Ctrl + N), un submenú por categoría (las mismas
+                   del cálculo guiado), Opciones e idioma (Ctrl + ,)
+                   y Salir. Submenús: Aritmética y expresiones;
+                   Ecuaciones y sistemas; Matrices y álgebra lineal;
+                   Cálculo diferencial; Límites, integrales y EDO.
+                   Cada operación conserva su atajo.
+     - Resultado : Mostrar el paso a paso, submenú Copiar como
+                   (resultado, explicación completa, LaTeX y MathML)
+                   y Exportar a archivo.
+     - Historial : Ver historial (Ctrl + H). Exportar y borrar se
+                   hacen con los botones de la ventana del historial.
+     - Ayuda     : Ayuda (F1), Lista de atajos de teclado y Buscar
+                   actualizaciones.
+   Sistemas 2x2 por sustitución, igualación o reducción: menú
+   Calcular, Ecuaciones y sistemas, submenú 'Sistema 2x2 por método
+   clásico'.
 
    Si un cálculo tarda, se abre el diálogo 'Calculando'.
    Puede pulsar Cancelar para detenerlo: el cálculo se interrumpe
@@ -287,7 +306,7 @@ MANUAL DE USUARIO: CALCULADORA CIENTÍFICA ACCESIBLE
    - ¿Dice que hay un cálculo en curso? Espere a que termine,
      o pulse Cancelar en el diálogo 'Calculando'.
 
-7. COPIAR Y EXPORTAR RESULTADOS (menú Resultado)
+7. COPIAR Y EXPORTAR RESULTADOS (menú Resultado, submenú Copiar como)
    [Ctrl + Mayús + C] : Copiar solo el resultado (ej: x = 6, y = 4).
    [Ctrl + Mayús + A] : Copiar la explicación completa.
    [Ctrl + Mayús + L] : Copiar el resultado en LaTeX.
@@ -300,7 +319,7 @@ MANUAL DE USUARIO: CALCULADORA CIENTÍFICA ACCESIBLE
 
 8. IDIOMA
    El idioma (español o inglés) se elige en el diálogo
-   'Opciones e idioma' (Ctrl + coma, o menú Operaciones), en la
+   'Opciones e idioma' (Ctrl + coma, o menú Calcular), en la
    lista 'Idioma / Language'. Al aceptar, los menús, los botones
    y las etiquetas cambian al momento, sin reiniciar; los
    resultados nuevos se muestran en el idioma elegido (el que
@@ -309,7 +328,7 @@ MANUAL DE USUARIO: CALCULADORA CIENTÍFICA ACCESIBLE
 9. HISTORIAL DE OPERACIONES (menú Historial)
    Cada cálculo correcto se guarda en el historial (hasta 200
    operaciones). Se conserva al cerrar la calculadora; para
-   borrarlo, use Historial > Borrar historial.
+   borrarlo, use el botón 'Borrar todo' de la ventana del historial.
    [Ctrl + H]         : Ver el historial. Es una lista con la
                         operación más reciente primero.
      - Enter          : Mostrar esa operación completa. Vuelve a ser
@@ -318,14 +337,23 @@ MANUAL DE USUARIO: CALCULADORA CIENTÍFICA ACCESIBLE
                         entrada para modificarla y calcular de nuevo.
      - Ctrl + C       : Copiar el resultado de esa operación sin
                         cerrar el historial (también Alt + P).
-     - Suprimir       : Eliminar esa operación del historial. Si el
-                        historial queda vacío, el foco pasa a Cerrar.
+     - Alt + X        : Exportar operación: guarda esa operación en
+                        un archivo (como Ctrl + E con un resultado).
+     - Alt + T        : Exportar todo el historial a un archivo.
+     - Suprimir       : Eliminar esa operación del historial (también
+                        Alt + E). Alt + B (Borrar todo) vacía el
+                        historial, tras confirmarlo. Si el historial
+                        queda vacío, el foco pasa a Cerrar.
      - Escape         : Cerrar el historial.
-   [Ctrl + Mayús + E] : Exportar todo el historial a un archivo
-                        (mismos formatos que un resultado).
+   Copiar y exportar no cierran el historial: el foco vuelve a la lista.
+   Con Tab: lista, Mostrar, Usar entrada, Copiar resultado, Exportar
+   operación, Exportar todo el historial, Eliminar, Borrar todo y Cerrar.
+   [Ctrl + Mayús + E] : Desde la ventana principal, exportar todo el
+                        historial a un archivo (mismos formatos que un
+                        resultado).
 
 10. OPCIONES (diálogo 'Opciones e idioma')
-   [Ctrl + ,] (Ctrl + coma), o menú Operaciones, 'Opciones e
+   [Ctrl + ,] (Ctrl + coma), o menú Calcular, 'Opciones e
    idioma...', abre un diálogo con todas las opciones. Con Tab
    se pasa por:
      - Idioma / Language : lista con Español e English.
@@ -367,7 +395,7 @@ MANUAL DE USUARIO: CALCULADORA CIENTÍFICA ACCESIBLE
    idioma' (Ctrl + coma) la casilla 'Buscar actualizaciones al
    iniciar'.
 
-12. CÁLCULO GUIADO (Ctrl + N, botón 'Nuevo cálculo guiado' o menú Operaciones)
+12. CÁLCULO GUIADO (Ctrl + N, botón 'Nuevo cálculo guiado' o menú Calcular)
    Pide los datos en un formulario, campo a campo, sin tener que
    recordar la forma de escribirlos en el cuadro de entrada.
    Primero se elige la operación:

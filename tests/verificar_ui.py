@@ -117,8 +117,21 @@ def paso4():  # excepción inesperada en el cálculo -> error, sin colgarse
     cuando_libre(despues)
 
 
-def paso5():  # menú y sistemas clásicos
-    mb = f.GetMenuBar(); alg = mb.GetMenu(mb.FindMenu("Álgebra"))
+def submenu(menu, texto):
+    """Submenú de menu cuya etiqueta (sin &) es texto."""
+    return next(i.GetSubMenu() for i in menu.GetMenuItems() if i.IsSubMenu() and i.GetItemLabelText() == texto)
+
+
+def paso5():  # menús (Calcular, Resultado, Historial, Ayuda) y sistemas clásicos
+    mb = f.GetMenuBar()
+    check("menú: cuatro menús", [mb.GetMenuLabelText(i) for i in range(mb.GetMenuCount())]
+          == ["Calcular", "Resultado", "Historial", "Ayuda"])
+    calcular = mb.GetMenu(mb.FindMenu("Calcular"))
+    check("menú: un submenú por categoría del cálculo guiado",
+          [i.GetItemLabelText() for i in calcular.GetMenuItems() if i.IsSubMenu()]
+          == ["Aritmética y expresiones", "Ecuaciones y sistemas", "Matrices y álgebra lineal",
+              "Cálculo diferencial", "Límites, integrales y EDO"])
+    alg = submenu(calcular, "Ecuaciones y sistemas")
     labels = [i.GetItemLabelText() for i in alg.GetMenuItems()]
     check("menú: submenú clásicos", any("método clásico" in l for l in labels))
     sub = [i for i in alg.GetMenuItems() if i.IsSubMenu()][0].GetSubMenu()
@@ -126,7 +139,7 @@ def paso5():  # menú y sistemas clásicos
     check("menú: Gauss con Ctrl+G", any("Gauss" in i.GetItemLabel() and "Ctrl+G" in i.GetItemLabel() for i in alg.GetMenuItems()))
     check("menú: Resultado, sin menús Opciones ni Idioma", mb.FindMenu("Resultado") != wx.NOT_FOUND
           and mb.FindMenu("Idioma / Language") == wx.NOT_FOUND and mb.FindMenu("Opciones") == wx.NOT_FOUND)
-    ops = list(mb.GetMenu(mb.FindMenu("Operaciones")).GetMenuItems())
+    ops = list(calcular.GetMenuItems())
     check("menú: Opciones e idioma (Ctrl+,) antes de Salir",
           [i.GetItemLabelText() for i in ops[-2:]] == ["Opciones e idioma...", "Salir"]
           and (ops[-2].GetAccel().GetFlags(), ops[-2].GetAccel().GetKeyCode()) == (wx.ACCEL_CTRL, ord(",")))
@@ -259,7 +272,7 @@ def ayuda_con_escape(nombre, comprobar_texto):
 
 
 def teclado():  # Ctrl+N, F6 y Escape en Resultados
-    ops = f.GetMenuBar().GetMenu(f.GetMenuBar().FindMenu("Operaciones"))
+    ops = f.GetMenuBar().GetMenu(f.GetMenuBar().FindMenu("Calcular"))
     guiado = next(i for i in ops.GetMenuItems() if i.GetItemLabelText() == "Nuevo cálculo guiado")
     check("Ctrl+N: en «Nuevo cálculo guiado»",
           (guiado.GetAccel().GetFlags(), guiado.GetAccel().GetKeyCode()) == (wx.ACCEL_CTRL, ord("N")))
@@ -283,17 +296,17 @@ def paso9():  # ayuda, atajos de teclado y cambio de idioma
     teclado()
     f.on_idioma("en")
     mb = f.GetMenuBar()
-    check("inglés: menús traducidos", mb.FindMenu("Calculus") != wx.NOT_FOUND and mb.FindMenu("Result") != wx.NOT_FOUND)
+    check("inglés: menús traducidos", mb.FindMenu("Calculate") != wx.NOT_FOUND and mb.FindMenu("Result") != wx.NOT_FOUND)
     check("inglés: etiquetas traducidas", f.btn_calc.GetLabel() == "&Calculate (Ctrl+Enter)")
-    check("inglés: Options and language en Operations",
+    check("inglés: Options and language en Calculate",
           any(i.GetItemLabelText() == "Options and language..."
-              for i in mb.GetMenu(mb.FindMenu("Operations")).GetMenuItems()))
+              for i in mb.GetMenu(mb.FindMenu("Calculate")).GetMenuItems()))
     f.input_text.SetValue("x^3"); f.on_operacion("derivar")
     def despues():
         check("inglés: resultado traducido", f.output_text.GetValue().startswith("RESULT: 3*x**2"))
         ayuda_con_escape("inglés: ayuda", lambda t: t.startswith("USER MANUAL") and "[F6]" in t)
         f.on_idioma("es")
-        check("vuelta a español", f.GetMenuBar().FindMenu("Cálculo") != wx.NOT_FOUND
+        check("vuelta a español", f.GetMenuBar().FindMenu("Calcular") != wx.NOT_FOUND
               and f.lbl_info.GetValue().startswith("Escriba"))
         paso10()
     cuando_libre(despues)
@@ -316,6 +329,22 @@ def paso10():  # historial
     evento.SetKeyCode(wx.WXK_DELETE)
     dlg._on_tecla(evento)
     check("historial: Suprimir elimina", len(f.historial) == len(entradas) - 1)
+    # Exportar desde la ventana del historial: la operación elegida y todo el historial
+    original_dlg = wx.FileDialog
+    wx.FileDialog = DialogoGuardarFalso
+    try:
+        DialogoGuardarFalso.indice = list(main.exportar.FORMATOS).index("json")
+        dlg._on_exportar(None)
+        datos = json.load(open(os.path.join(carpeta_tmp, "exportado.json"), encoding="utf-8"))
+        elegido = dlg.seleccionado()
+        check("historial: botón Exportar operación",
+              (datos["operation"], datos["input"]) == (elegido.operacion, elegido.entrada))
+        dlg._on_exportar_todo(None)
+        datos = json.load(open(os.path.join(carpeta_tmp, "exportado.json"), encoding="utf-8"))
+        check("historial: botón Exportar todo el historial", len(datos["entries"]) == len(f.historial))
+    finally:
+        wx.FileDialog = original_dlg
+    check("historial: los botones de exportar siguen abiertos (no cierran)", dlg.accion is None)
     dlg.Destroy()
 
     # Mostrar y Usar entrada desde la ventana principal (ShowModal simulado)
@@ -343,7 +372,7 @@ def paso10():  # historial
     finally:
         ventana_historial.DialogoHistorial.ShowModal = original
 
-    # Exportar el historial completo
+    # Exportar el historial completo (Ctrl+Mayús+E, ya sin opción de menú)
     original_dlg = wx.FileDialog
     wx.FileDialog = DialogoGuardarFalso
     try:

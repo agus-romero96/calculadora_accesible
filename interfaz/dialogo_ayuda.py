@@ -40,15 +40,19 @@ def _nombre(etiqueta: str) -> str:
 
 
 class DialogoAyuda(wx.Dialog):
-    """DialogoAyuda(parent, texto): el manual en un cuadro de solo lectura y un botón Cerrar."""
+    """
+    DialogoAyuda(parent, texto): el manual en un cuadro de solo lectura y un botón Cerrar.
+    titulo y etiqueta (con &) cambian el título y el nombre del cuadro: la lista de atajos
+    de teclado usa este mismo diálogo.
+    """
 
-    def __init__(self, parent, texto: str):
-        super().__init__(parent, title=tr("Ayuda"),
+    def __init__(self, parent, texto: str, titulo: str = None, etiqueta: str = None):
+        super().__init__(parent, title=titulo or tr("Ayuda"),
                          style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER | wx.MAXIMIZE_BOX)
         sizer = wx.BoxSizer(wx.VERTICAL)
 
         # La etiqueta va antes del cuadro: así el lector la anuncia como su nombre
-        etiqueta = tr("&Manual de usuario:")
+        etiqueta = etiqueta or tr("&Manual de usuario:")
         self.lbl_texto = wx.StaticText(self, label=etiqueta)
         sizer.Add(self.lbl_texto, 0, wx.LEFT | wx.RIGHT | wx.TOP, 10)
         # TE_RICH2: el manual pasa de 32 KB, el límite de un cuadro de texto simple de Windows
