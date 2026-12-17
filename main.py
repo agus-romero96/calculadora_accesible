@@ -20,6 +20,8 @@ from interfaz import ventana_historial
 from interfaz import interfaz_guiada
 from interfaz.dialogo_ayuda import DialogoAyuda, leer_ayuda
 from interfaz.dialogo_opciones import DialogoOpciones
+from interfaz.exportacion import exportar_con_dialogo
+from interfaz.formularios_guiados import CATEGORIAS_OPERACIONES, formularios_por_categoria
 from interfaz.herramientas_matematicas import instalar_menu, boton_catalogo
 from interfaz.portapapeles import poner_en_portapapeles
 from _version import __version__
@@ -96,10 +98,10 @@ class CalculadoraAccesible(wx.Frame):
     # «Nuevo cálculo guiado»: Ctrl+N (de «nuevo»), libre en el registro, la ventana y los diálogos
     ATAJO_GUIADO = "Ctrl+N"
     # Identificadores de la tabla de atajos de la ventana (crear_atajos)
-    ID_EVALUAR, ID_LIMPIAR, ID_ALTERNAR_FOCO = 1001, 1002, 1003
+    ID_EVALUAR, ID_LIMPIAR, ID_ALTERNAR_FOCO, ID_EXPORTAR_HISTORIAL = 1001, 1002, 1003, 1004
 
-    # Menús con las operaciones del registro (Operacion.menu), en el orden de la barra
-    MENUS = {"operaciones": N_("&Operaciones"), "calculo": N_("&Cálculo"), "algebra": N_("&Álgebra")}
+    # Barra de menús: Calcular, Resultado, Historial y Ayuda (crear_menus)
+    MENU_CALCULAR = N_("&Calcular")
 
     def __init__(self, nucleo=None):
         """nucleo: clase del núcleo matemático (por defecto CoreMatematico); las pruebas pasan otra."""
@@ -315,11 +317,15 @@ class CalculadoraAccesible(wx.Frame):
             wx.AcceleratorEntry(wx.ACCEL_CTRL, wx.WXK_BACK, self.ID_LIMPIAR),
             # F6: pasar de la entrada a los resultados y viceversa (como entre paneles en Windows)
             wx.AcceleratorEntry(wx.ACCEL_NORMAL, wx.WXK_F6, self.ID_ALTERNAR_FOCO),
+            # Ctrl+Mayús+E: exportar todo el historial. Ya no tiene opción de menú (está en la
+            # ventana del historial, botón «Exportar todo el historial...»), pero se conserva el atajo
+            wx.AcceleratorEntry(wx.ACCEL_CTRL | wx.ACCEL_SHIFT, ord("E"), self.ID_EXPORTAR_HISTORIAL),
         ]
         self.SetAcceleratorTable(wx.AcceleratorTable(entries))
         self.Bind(wx.EVT_MENU, self.on_evaluar_inteligente, id=self.ID_EVALUAR)
         self.Bind(wx.EVT_MENU, self.on_limpiar, id=self.ID_LIMPIAR)
         self.Bind(wx.EVT_MENU, lambda e: self.alternar_foco(), id=self.ID_ALTERNAR_FOCO)
+        self.Bind(wx.EVT_MENU, self.on_exportar_historial, id=self.ID_EXPORTAR_HISTORIAL)
 
     def _foco_en_resultados(self) -> bool:
         """True si el foco está en el cuadro de resultados (o en algo dentro de él)."""
@@ -346,63 +352,84 @@ class CalculadoraAccesible(wx.Frame):
         etiqueta = tr(texto) + (f"\t{atajo}" if atajo else "")
         self.Bind(wx.EVT_MENU, manejador, menu.Append(wx.ID_ANY, etiqueta))
 
+    @staticmethod
+    def con_mnemonico(texto, usadas):
+        """
+        Añade un & (Alt+letra) a un texto sin él: en la primera letra que no use ya otra
+        opción del mismo menú (usadas, en minúsculas; se actualiza). Sin letra libre, sin &.
+        """
+        if "&" in texto:
+            usadas.add(texto[texto.index("&") + 1].lower())
+            return texto
+        for posicion, letra in enumerate(texto):
+            if letra.isalpha() and letra.lower() not in usadas:
+                usadas.add(letra.lower())
+                return texto[:posicion] + "&" + texto[posicion:]
+        return texto
+
+    def _item_operacion(self, menu, op, etiqueta):
+        """Opción de una operación del registro (con su atajo), o submenú si tiene variantes."""
+        if op.variantes:
+            # Submenú: una opción por variante (p. ej. los métodos clásicos de un sistema 2x2)
+            submenu = wx.Menu()
+            for variante, nombre in op.variantes.items():
+                item = submenu.Append(wx.ID_ANY, tr(nombre))
+                self.Bind(wx.EVT_MENU, lambda e, c=op.clave, v=variante: self.on_operacion(c, v), item)
+            menu.AppendSubMenu(submenu, etiqueta)
+        else:
+            atajo = f"\t{op.atajo}" if op.atajo else ""
+            self.Bind(wx.EVT_MENU, lambda e, c=op.clave: self.on_operacion(c), menu.Append(wx.ID_ANY, etiqueta + atajo))
+
     def crear_menus(self):
-        """Construye (o reconstruye, al cambiar de idioma) la barra de menús."""
+        """
+        Construye (o reconstruye, al cambiar de idioma) la barra de menús: Calcular, Resultado,
+        Historial y Ayuda. En Calcular, las operaciones van en un submenú por categoría, las
+        mismas del cálculo guiado (formularios_guiados.CATEGORIAS_OPERACIONES), con sus atajos.
+        """
         menubar = wx.MenuBar()
 
-        # Barra: Operaciones, Cálculo, Álgebra, Resultado, Historial y Ayuda. Las opciones y
-        # el idioma ya no tienen menú propio: están en el diálogo «Opciones e idioma» (Ctrl+,),
-        # en Operaciones, junto a Salir; la casilla del paso a paso está en Resultado.
-        # Menús de operaciones, construidos a partir del registro (puente.REGISTRO)
-        menus = {clave: wx.Menu() for clave in self.MENUS}
-        menus["operaciones"].Append(1001, tr("Evaluar") + "\tCtrl+Enter")
-        self._item(menus["operaciones"], N_("Nuevo cálculo guiado"), self.ATAJO_GUIADO, self.on_calculo_guiado)
-        for op in REGISTRO:
-            if op.menu is None:
-                continue
-            menu = menus[op.menu]
-            if op.separador_antes:
-                menu.AppendSeparator()
-            if op.variantes:
-                # Submenú: una opción por variante (p. ej. los métodos clásicos de un sistema 2x2)
-                submenu = wx.Menu()
-                for variante, nombre in op.variantes.items():
-                    item = submenu.Append(wx.ID_ANY, tr(nombre))
-                    self.Bind(wx.EVT_MENU, lambda e, c=op.clave, v=variante: self.on_operacion(c, v), item)
-                menu.AppendSubMenu(submenu, tr(op.etiqueta))
-            else:
-                self._item(menu, op.etiqueta, op.atajo, lambda e, c=op.clave: self.on_operacion(c))
-        menus["operaciones"].AppendSeparator()
-        self._item(menus["operaciones"], N_("Opciones e &idioma..."), self.ATAJO_OPCIONES, self.on_opciones)
-        self.Bind(wx.EVT_MENU, lambda e: self.Close(),
-                  menus["operaciones"].Append(wx.ID_EXIT, tr("Salir") + "\tAlt+F4"))
+        # Calcular: Evaluar, cálculo guiado, una categoría por submenú, opciones y salir
+        m_calc = wx.Menu()
+        m_calc.Append(self.ID_EVALUAR, tr("Evaluar") + "\tCtrl+Enter")
+        self._item(m_calc, N_("Nuevo cálculo guiado"), self.ATAJO_GUIADO, self.on_calculo_guiado)
+        m_calc.AppendSeparator()
+        # Letras ya usadas en este menú: la de «Opciones e &idioma...» (va al final, pero cuenta)
+        usadas = set()
+        self.con_mnemonico(tr("Opciones e &idioma..."), usadas)
+        for categoria, nombre in CATEGORIAS_OPERACIONES.items():
+            submenu = wx.Menu()
+            for formulario in formularios_por_categoria(categoria):
+                op = formulario.operacion
+                # La etiqueta del menú de siempre; Evaluar no tenía: la del formulario
+                self._item_operacion(submenu, op, tr(op.etiqueta) if op.etiqueta else tr(formulario.nombre))
+            m_calc.AppendSubMenu(submenu, self.con_mnemonico(tr(nombre), usadas))
+        m_calc.AppendSeparator()
+        self._item(m_calc, N_("Opciones e &idioma..."), self.ATAJO_OPCIONES, self.on_opciones)
+        self.Bind(wx.EVT_MENU, lambda e: self.Close(), m_calc.Append(wx.ID_EXIT, tr("Salir") + "\tAlt+F4"))
 
         # Resultado: cómo se muestra, copiar y exportar
         m_res = wx.Menu()
         item = m_res.AppendCheckItem(wx.ID_ANY, tr("Mostrar el &paso a paso") + "\tCtrl+Shift+P")
         item.Check(self.modo_respuesta == configuracion.MODO_PASOS)
         self.Bind(wx.EVT_MENU, self.on_modo_respuesta, item)
-        m_res.AppendSeparator()
-        self._item(m_res, N_("Copiar resultado"), "Ctrl+Shift+C", self.on_copiar_resultado)
-        self._item(m_res, N_("Copiar explicación completa"), "Ctrl+Shift+A", self.on_copiar_explicacion)
-        self._item(m_res, N_("Copiar como LaTeX"), "Ctrl+Shift+L", self.on_copiar_latex)
-        self._item(m_res, N_("Copiar como MathML"), "Ctrl+Shift+M", self.on_copiar_mathml)
-        m_res.AppendSeparator()
-        self._item(m_res, N_("Exportar a archivo..."), "Ctrl+E", self.on_exportar)
+        m_copiar = wx.Menu()
+        self._item(m_copiar, N_("&Resultado"), "Ctrl+Shift+C", self.on_copiar_resultado)
+        self._item(m_copiar, N_("&Explicación completa"), "Ctrl+Shift+A", self.on_copiar_explicacion)
+        self._item(m_copiar, N_("&LaTeX"), "Ctrl+Shift+L", self.on_copiar_latex)
+        self._item(m_copiar, N_("&MathML"), "Ctrl+Shift+M", self.on_copiar_mathml)
+        m_res.AppendSubMenu(m_copiar, tr("&Copiar como"))
+        self._item(m_res, N_("E&xportar a archivo..."), "Ctrl+E", self.on_exportar)
 
-        # Historial de la sesión
+        # Historial: la ventana tiene Copiar, Exportar, Eliminar y Borrar todo
         m_hist = wx.Menu()
         self._item(m_hist, N_("Ver historial..."), "Ctrl+H", self.on_ver_historial)
-        self._item(m_hist, N_("Exportar historial..."), "Ctrl+Shift+E", self.on_exportar_historial)
-        m_hist.AppendSeparator()
-        self._item(m_hist, N_("Borrar historial"), None, self.on_borrar_historial)
 
         m_help = wx.Menu()
         self._item(m_help, N_("Ayuda"), "F1", self.mostrar_ayuda)
+        self._item(m_help, N_("Lista de a&tajos de teclado..."), None, self.mostrar_atajos)
         self._item(m_help, N_("Buscar &actualizaciones..."), None, lambda e: self._buscar_actualizaciones(False))
 
-        for clave, titulo in self.MENUS.items():
-            menubar.Append(menus[clave], tr(titulo))
+        menubar.Append(m_calc, tr(self.MENU_CALCULAR))
         menubar.Append(m_res, tr("Res&ultado"))
         menubar.Append(m_hist, tr("&Historial"))
         menubar.Append(m_help, tr("A&yuda"))
@@ -722,28 +749,8 @@ class CalculadoraAccesible(wx.Frame):
         if res: self._copiar(exportar.mathml(res), tr("el resultado en MathML"))
 
     def _exportar_con_dialogo(self, titulo, nombre_archivo, guardar):
-        """Pide archivo y formato (lista 'Tipo' del diálogo Guardar) y llama a guardar(formato, ruta)."""
-        claves = list(exportar.FORMATOS)
-        filtros = "|".join(f"{tr(nombre)} (*.{ext})|*.{ext}" for nombre, ext in exportar.FORMATOS.values())
-        dlg = wx.FileDialog(self, titulo, defaultFile=f"{nombre_archivo}.html",
-                            wildcard=filtros, style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT)
-        try:
-            if dlg.ShowModal() != wx.ID_OK:
-                return
-            formato = claves[dlg.GetFilterIndex()]
-            ruta = dlg.GetPath()
-        finally:
-            dlg.Destroy()
-
-        extension = "." + exportar.FORMATOS[formato][1]
-        if not ruta.lower().endswith(extension):
-            ruta = os.path.splitext(ruta)[0] + extension
-        try:
-            guardar(formato, ruta)
-        except Exception as e:
-            wx.MessageBox(tr("No se pudo guardar el archivo:\n{error}", error=e), tr("Error"), wx.OK | wx.ICON_ERROR)
-            return
-        wx.MessageBox(tr("Resultado exportado en:\n{ruta}", ruta=ruta), titulo, wx.OK | wx.ICON_INFORMATION)
+        """Diálogo Guardar como y avisos (interfaz/exportacion.py; también lo usa el historial)."""
+        exportar_con_dialogo(self, titulo, nombre_archivo, guardar)
 
     def on_exportar(self, event):
         res = self._resultado_disponible()
@@ -785,20 +792,12 @@ class CalculadoraAccesible(wx.Frame):
             self.input_text.SetFocus()
 
     def on_exportar_historial(self, event):
+        """Ctrl+Mayús+E: todo el historial a un archivo (también desde la ventana del historial)."""
         if not self._historial_disponible():
             return
         entradas = self.historial.entradas()
         self._exportar_con_dialogo(tr("Exportar historial"), tr("historial"),
                                    lambda formato, ruta: exportar.guardar_historial(entradas, formato, ruta))
-
-    def on_borrar_historial(self, event):
-        if not self._historial_disponible():
-            return
-        if wx.MessageBox(tr("¿Borrar todas las operaciones del historial?"), tr("Borrar historial"),
-                         wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION) == wx.YES:
-            self.historial.vaciar()
-            wx.MessageBox(tr("Historial borrado."), tr("Borrar historial"), wx.OK | wx.ICON_INFORMATION)
-        self.input_text.SetFocus()
 
     # --- ACTUALIZACIONES ---
     # La consulta y la descarga (actualizador.py) van en un hilo, para no congelar la
@@ -964,6 +963,61 @@ class CalculadoraAccesible(wx.Frame):
             self.output_text.SetFocus()
         else:
             self._restaurar_foco(origen)
+
+
+    # Atajos que no están en la barra de menús (se añaden a la lista de Ayuda). Las teclas
+    # van en inglés, como las entiende wx: se muestran en el idioma de wx (tecla_legible)
+    OTROS_ATAJOS = (
+        (("Ctrl+Back",), N_("Borrar la entrada y los resultados")),
+        (("F6",), N_("Pasar de la entrada a Resultados y de Resultados a la entrada")),
+        (("Escape",), N_("En Resultados: volver a la entrada")),
+        (("Alt+Down", "Alt+Up"), N_("En Resultados: paso siguiente o anterior del paso a paso")),
+        (("Ctrl+Shift+E",), N_("Exportar todo el historial a un archivo")),
+        (("Delete", "Ctrl+C"), N_("En el historial: eliminar la operación o copiar su resultado")),
+    )
+
+    @staticmethod
+    def tecla_legible(tecla: str) -> str:
+        """La tecla como la muestra wx en los menús (en español: «Ctrl+Mayúsculas+E»)."""
+        entrada = wx.AcceleratorEntry()
+        return entrada.ToString() if entrada.FromString(tecla) else tecla
+
+    def lista_de_atajos(self) -> str:
+        """
+        Texto de «Lista de atajos de teclado»: cada atajo de la barra de menús con el camino
+        de su opción (Calcular > Cálculo diferencial > Derivar), tal como los muestra wx, y
+        después los que no están en un menú. Se arma de los menús: siempre está al día.
+        """
+        lineas = [tr("Atajos de los menús:")]
+
+        def recorrer(menu, camino):
+            for item in menu.GetMenuItems():
+                if item.IsSeparator():
+                    continue
+                nombre = camino + [item.GetItemLabelText()]
+                if item.IsSubMenu():
+                    recorrer(item.GetSubMenu(), nombre)
+                elif item.GetAccel() is not None:
+                    lineas.append(f"{item.GetAccel().ToString()}: {' > '.join(nombre)}")
+
+        barra = self.GetMenuBar()
+        for n in range(barra.GetMenuCount()):
+            recorrer(barra.GetMenu(n), [wx.Control.RemoveMnemonics(barra.GetMenuLabel(n))])
+        lineas += ["", tr("Otros atajos:")]
+        lineas += [" / ".join(self.tecla_legible(t) for t in teclas) + f": {tr(descripcion)}"
+                   for teclas, descripcion in self.OTROS_ATAJOS]
+        return "\n".join(lineas)
+
+    def mostrar_atajos(self, event):
+        """Ayuda > Lista de atajos de teclado: en la ventana de ayuda (solo lectura, Escape cierra)."""
+        origen = wx.Window.FindFocus()
+        dlg = DialogoAyuda(self, self.lista_de_atajos(), titulo=tr("Atajos de teclado"),
+                           etiqueta=tr("&Lista de atajos:"))
+        try:
+            dlg.ShowModal()
+        finally:
+            dlg.Destroy()
+        self._restaurar_foco(origen)
 
 
 class TextoInformativo(wx.TextCtrl):

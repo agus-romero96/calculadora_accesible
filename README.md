@@ -30,7 +30,7 @@ Disponible en **español e inglés** (interfaz, explicaciones y ayuda). Los resu
 
 ## Funcionalidades
 
-### Aritmética y álgebra básica (menú **Operaciones**)
+### Aritmética y álgebra básica (**Calcular → Aritmética y expresiones**)
 
 | Operación | Qué hace |
 |---|---|
@@ -38,7 +38,7 @@ Disponible en **español e inglés** (interfaz, explicaciones y ayuda). Los resu
 | **Simplificar** | Reduce expresiones algebraicas paso a paso: desarrolla los paréntesis (propiedad distributiva, cuadrado de un binomio, suma por diferencia), agrupa los términos semejantes con la cuenta de los coeficientes (`2*x + 5*x = (2 + 5)*x = 7*x`), suma fracciones con el mínimo común denominador, factoriza y cancela (diciendo para qué valores no vale) y señala las identidades (`exp(log(x)) = x`, `sin(x)^2 + cos(x)^2 = 1`). |
 | **Factorizar** | Factoriza polinomios sobre los racionales explicando cada caso escolar con sus cuentas: factor común (cada término dividido), diferencia de cuadrados, trinomio cuadrado perfecto (comprobando el término central), trinomio `x²+bx+c` (dos números que suman `b` y multiplican `c`), `ax²+bx+c` (discriminante y raíces), suma o diferencia de cubos, agrupación y **Ruffini** (raíces racionales posibles y la tabla). Cada factor se vuelve a factorizar y al final se comprueba multiplicando. Si un polinomio de grado 2 no se factoriza, lo justifica con el discriminante. |
 
-### Cálculo (menú **Cálculo**)
+### Cálculo (**Calcular → Cálculo diferencial** y **Límites, integrales y EDO**)
 
 | Operación | Qué hace |
 |---|---|
@@ -62,19 +62,19 @@ Disponible en **español e inglés** (interfaz, explicaciones y ayuda). Los resu
 5. **Comparación de grados**: cocientes de polinomios cuando `x → ±∞`: términos principales, grados y signo de la divergencia.
 6. **Modo general** (`general.py`), si ninguna aplica: sustitución directa, límites laterales (quitando el valor absoluto a cada lado), número entre cero con su signo, regla de L'Hôpital, formas `1^∞`, `0^0`, `∞^0` (`f^g = exp(g*log(f))`), `0*∞` y `∞ - ∞` reescritas como cociente, y el término de mayor grado de un polinomio. El valor siempre es el de SymPy: si la explicación no llega a él, se da el resultado con un aviso.
 
-### Ecuaciones y álgebra lineal (menú **Álgebra**)
+### Ecuaciones y álgebra lineal (**Calcular → Ecuaciones y sistemas** y **Matrices y álgebra lineal**)
 
 | Operación | Qué hace |
 |---|---|
 | **Resolver ecuación o inecuación** | Una ecuación o inecuación de una variable, escrita en una línea con `=`, `<`, `>`, `<=` o `>=` (también `≤`, `≥`). Explica con el mismo formato (**Regla**, **En este caso**, las cuentas y **Queda**): **primer grado** (quitar paréntesis, agrupar, pasar términos cambiando de signo y dividir); **segundo grado** (forma general, discriminante con sus cuentas `(-5)^2 = 25 y 4*1*6 = 24` y, según el caso, factor común, ecuación incompleta, dos números que suman `b` y multiplican `c` o fórmula general, con la propiedad del producto nulo); **racionales** (restricciones del dominio, multiplicar por el MCM de los denominadores y descartar las raíces extrañas); **inecuaciones de primer grado** (al multiplicar o dividir por un negativo, el sentido se invierte y se dice); **inecuaciones de segundo grado** (puntos críticos y tabla de signos, intervalo a intervalo y factor a factor). La solución se escribe en palabras y en intervalos (`x < -1 o x > 3, es decir, (-∞, -1) ∪ (3, ∞)`), con la aproximación decimal de las raíces irracionales, y se comprueba sustituyendo en la ecuación original (en las inecuaciones, un número de cada intervalo y los extremos). El conjunto solución es siempre el de `solveset` de SymPy; otros tipos (grado 3, funciones) se resuelven sin pasos, con una nota. |
 | **Sistemas (Gauss-Jordan)** | Resuelve sistemas lineales de cualquier tamaño, escritos como ecuaciones (una por línea) o como matriz aumentada `[[1,1,10],[1,-1,2]]`. Explica cada operación de fila (intercambio, normalización, eliminación) con la cuenta de cada elemento (`F2 → F2 - (-3)*F1: [-3 - (-3)*1, ...] = [0, ...]`) y la matriz resultante, prefiere pivotes `1` o `-1` para evitar fracciones, lee la solución fila a fila y la comprueba en las ecuaciones originales. Diagnostica con el teorema de Rouché-Frobenius: solución **única**, **infinitas** (con parametrización y grados de libertad) o **sin solución**. |
-| **Sistema 2×2 por método clásico** | Resuelve sistemas de dos ecuaciones con dos incógnitas por **sustitución**, **igualación** o **reducción** (submenú *Álgebra → Sistema 2×2 por método clásico*), explicando cada paso como en clase, sin saltos: cada ecuación de primer grado se resuelve a la vista (quitar paréntesis, agrupar términos semejantes, pasar términos al otro lado cambiando de signo, dividir), y al final se comprueba la solución; también despeje, sustitución, eliminación y comprobación final. Detecta sistemas incompatibles e indeterminados. |
+| **Sistema 2×2 por método clásico** | Resuelve sistemas de dos ecuaciones con dos incógnitas por **sustitución**, **igualación** o **reducción** (submenú *Calcular → Ecuaciones y sistemas → Sistema 2×2 por método clásico*), explicando cada paso como en clase, sin saltos: cada ecuación de primer grado se resuelve a la vista (quitar paréntesis, agrupar términos semejantes, pasar términos al otro lado cambiando de signo, dividir), y al final se comprueba la solución; también despeje, sustitución, eliminación y comprobación final. Detecta sistemas incompatibles e indeterminados. |
 | **Matriz inversa (cofactores)** | Calcula la inversa por el método de la adjunta, para matrices de hasta 4×4: determinante por expansión de la fila 1 con sus cuentas, **todos** los cofactores (cada menor con su determinante y su signo), adjunta, división de cada elemento entre el determinante y comprobación `A·A⁻¹ = I`. Detecta matrices singulares y no cuadradas. |
 | **Determinante (cofactores)** | Calcula el determinante de una matriz cuadrada (una fila por línea). 1x1: el elemento; 2x2: `a*d - b*c` con las cuentas; 3x3 y 4x4: desarrollo por cofactores por la **fila o columna con más ceros** (los ceros anulan su término y su menor no hace falta), con cada menor, el signo `(-1)^(i+j)` de cada cofactor y la suma de los productos. En una 4x4, cada menor 3x3 se desarrolla en sus propios pasos, con otras letras (`b_ij`, `N_ij`, `D_ij`) para no confundirlo con la matriz `A`. Hasta 4x4 con pasos; mayores, el valor de SymPy con una nota. Se exporta como `|A| = valor`. |
 
 > Atajo inteligente: si en la entrada escribe **varias líneas que contienen `=`** y pulsa **Ctrl+Enter**, la calculadora detecta que es un sistema y lo resuelve por Gauss-Jordan automáticamente. Con **una sola línea con `=`, `<` o `>`**, la resuelve como ecuación o inecuación.
 
-### Copiar y exportar resultados (menú **Resultado**)
+### Copiar y exportar resultados (menú **Resultado**, submenú **Copiar como**)
 
 | Opción | Qué hace |
 |---|---|
@@ -96,18 +96,20 @@ Tras copiar, un diálogo confirma lo que se copió, para que el lector de pantal
 
 ### Historial de operaciones (menú **Historial**)
 
-Cada cálculo correcto se guarda en el historial (hasta 200 operaciones). El historial se conserva al cerrar la calculadora, en `%APPDATA%\CalculadoraAccesible\historial.json`, junto a la preferencia de idioma; **Historial → Borrar historial** lo vacía también en disco.
+Cada cálculo correcto se guarda en el historial (hasta 200 operaciones). El historial se conserva al cerrar la calculadora, en `%APPDATA%\CalculadoraAccesible\historial.json`, junto a la preferencia de idioma; el botón **Borrar todo** de la ventana del historial lo vacía también en disco.
 
 - **Ver historial** (`Ctrl+H`): una lista con la operación más reciente primero, por ejemplo *"3. Integral indefinida: x*exp(x) → (x - 1)*exp(x) + C"*.
   - `Enter` (**Mostrar**): vuelve a mostrar la explicación completa, que pasa a ser el resultado actual y se puede copiar o exportar.
   - **Usar entrada** (`Alt+U`): copia la expresión al cuadro de entrada para modificarla y calcular de nuevo.
-  - `Suprimir`: elimina esa operación. **Borrar todo** vacía el historial (pide confirmación).
+  - **Copiar resultado** (`Ctrl+C`, `Alt+P`) y **Exportar operación...** (`Alt+X`): copian o guardan en un archivo esa operación, sin cerrar el historial.
+  - **Exportar todo el historial...** (`Alt+T`, o `Ctrl+Shift+E` desde la ventana principal): ver abajo.
+  - `Suprimir` (**Eliminar**): elimina esa operación. **Borrar todo** vacía el historial (pide confirmación).
   - `Esc`: cierra la lista.
-- **Exportar historial** (`Ctrl+Shift+E`): todas las operaciones en un solo documento, en cualquiera de los formatos de exportación. En HTML, cada operación es una sección con su fórmula MathML; si se calcularon en idiomas distintos, cada sección indica su idioma para que el lector de pantalla use la voz adecuada.
+- **Exportar todo el historial** (`Ctrl+Shift+E`, o el botón de la ventana del historial): todas las operaciones en un solo documento, en cualquiera de los formatos de exportación. En HTML, cada operación es una sección con su fórmula MathML; si se calcularon en idiomas distintos, cada sección indica su idioma para que el lector de pantalla use la voz adecuada.
 
-### Paso a paso o solo el resultado (menú **Opciones**)
+### Paso a paso o solo el resultado (menú **Resultado**)
 
-**Opciones → Mostrar el paso a paso** (`Ctrl+Shift+P`) elige cómo se muestra cada resultado:
+**Resultado → Mostrar el paso a paso** (`Ctrl+Shift+P`, o en **Opciones e idioma**) elige cómo se muestra cada resultado:
 
 - **Marcada** (por defecto): el resultado y la explicación completa, paso a paso.
 - **Sin marcar**: solo el resultado, la operación y sus datos (entrada, variable, tendencia, orden). Las soluciones de un sistema y las filas de una matriz van una por línea:
@@ -179,8 +181,11 @@ El menú **Idioma / Language** cambia toda la calculadora entre **español** e *
 | `Ctrl+H` | Ver el historial de operaciones |
 | `Ctrl+Shift+E` | Exportar todo el historial |
 | `Ctrl+Shift+P` | Mostrar u ocultar el paso a paso |
-| `F1` | Ayuda |
-| `Alt` | Barra de menús (Operaciones, Cálculo, Álgebra, Resultado, Historial, Opciones, Idioma, Ayuda) |
+| `Ctrl+N` | Nuevo cálculo guiado |
+| `Ctrl+,` | Opciones e idioma |
+| `F6` / `Esc` | Pasar entre la entrada y los resultados / desde Resultados, volver a la entrada |
+| `F1` | Ayuda (en **Ayuda → Lista de atajos de teclado**, todos los atajos con su menú) |
+| `Alt` | Barra de menús: **Calcular** (Evaluar, Nuevo cálculo guiado, un submenú por categoría, Opciones e idioma y Salir), **Resultado**, **Historial** y **Ayuda** |
 | `Alt+E` / `Alt+R` | Ir al cuadro de entrada / de resultados |
 
 ---
@@ -406,7 +411,7 @@ Principios de diseño:
 - **Patrón Strategy en límites**: cada técnica implementa `puede_resolver()` y `resolver()`. El enrutador las prueba en orden y la primera que llega a una conclusión gana.
 - **Traducción**: el código está escrito en español, y cada texto visible pasa por `tr("…")`, que busca su texto en `locales/<idioma>.json` (también en español: `es.json`, para cambiar la redacción sin tocar el código). Los textos que además funcionan como identificadores (nombres de estrategia que se comparan en el código) se marcan con `N_("…")` y se traducen solo al mostrarlos.
 - **Resultado estructurado**: la interfaz trabaja con `ResultadoOperacion` (texto, valor SymPy, planteamiento sin evaluar y `es_error`), lo que permite exportar `planteamiento = resultado` y detectar errores sin mirar el texto.
-- **Registro de operaciones**: cada operación se declara una sola vez en `puente.REGISTRO`. La interfaz construye con él los menús Operaciones, Cálculo y Álgebra y decide si cada operación se calcula directamente o abre su formulario guiado; el historial y la exportación toman de él el nombre visible.
+- **Registro de operaciones**: cada operación se declara una sola vez en `puente.REGISTRO`. La interfaz construye con él, por categorías del cálculo guiado, los submenús de **Calcular** y decide si cada operación se calcula directamente o abre su formulario guiado; el historial y la exportación toman de él el nombre visible.
 
 ---
 

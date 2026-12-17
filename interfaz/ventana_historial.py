@@ -4,12 +4,18 @@ Diálogo del historial de operaciones (accesible con teclado y lector de pantall
 Lista con la operación más reciente primero. Enter = Mostrar, Supr = Eliminar,
 Ctrl+C = Copiar el resultado (sin cerrar el historial), Esc = Cerrar. Al cerrar con una acción, la ventana principal consulta
 'accion' y 'elegido' para mostrar el resultado o reutilizar su entrada.
+
+Botones, en el orden de Tab (el visual): Mostrar, Usar entrada, Copiar resultado,
+Exportar operación..., Exportar todo el historial..., Eliminar, Borrar todo y Cerrar.
+Exportar (la operación elegida o todo el historial) y Copiar no cierran el historial:
+el foco vuelve a la lista. Tras borrar, el foco vuelve a la lista o, si quedó vacía, a Cerrar.
 """
 import wx
 
 from nucleo import exportar
 from nucleo.historial import Historial, describir
 from nucleo.i18n import tr
+from interfaz.exportacion import exportar_con_dialogo
 from interfaz.portapapeles import poner_en_portapapeles
 
 MOSTRAR = "mostrar"
@@ -33,20 +39,27 @@ class DialogoHistorial(wx.Dialog):
         self.lista.Bind(wx.EVT_KEY_DOWN, self._on_tecla)
         sizer.Add(self.lista, proportion=1, flag=wx.EXPAND | wx.ALL, border=10)
 
-        botones = wx.BoxSizer(wx.HORIZONTAL)
+        # Se crean en el orden visual: así el Tab los recorre en ese orden. WrapSizer: si no
+        # caben en una fila (letra grande, ventana estrecha), pasan a la siguiente
+        botones = wx.WrapSizer(wx.HORIZONTAL)
         self.btn_mostrar = wx.Button(self, label=tr("&Mostrar"))
         self.btn_usar = wx.Button(self, label=tr("&Usar entrada"))
-        self.btn_eliminar = wx.Button(self, label=tr("&Eliminar (Supr)"))
         self.btn_copiar = wx.Button(self, label=tr("Co&piar resultado (Ctrl+C)"))
+        self.btn_exportar = wx.Button(self, label=tr("E&xportar operación..."))
+        self.btn_exportar_todo = wx.Button(self, label=tr("Exportar &todo el historial..."))
+        self.btn_eliminar = wx.Button(self, label=tr("&Eliminar (Supr)"))
         self.btn_vaciar = wx.Button(self, label=tr("&Borrar todo"))
         self.btn_cerrar = wx.Button(self, wx.ID_CANCEL, label=tr("&Cerrar"))
         for boton, manejador in ((self.btn_mostrar, self._on_mostrar), (self.btn_usar, self._on_usar),
-                                 (self.btn_copiar, self._on_copiar),
+                                 (self.btn_copiar, self._on_copiar), (self.btn_exportar, self._on_exportar),
+                                 (self.btn_exportar_todo, self._on_exportar_todo),
                                  (self.btn_eliminar, self._on_eliminar), (self.btn_vaciar, self._on_vaciar)):
+            boton.SetName(wx.Control.RemoveMnemonics(boton.GetLabel()))
             boton.Bind(wx.EVT_BUTTON, manejador)
-            botones.Add(boton, flag=wx.RIGHT, border=5)
-        botones.Add(self.btn_cerrar)
-        sizer.Add(botones, flag=wx.ALL, border=10)
+            botones.Add(boton, flag=wx.RIGHT | wx.BOTTOM, border=5)
+        self.btn_cerrar.SetName(wx.Control.RemoveMnemonics(self.btn_cerrar.GetLabel()))
+        botones.Add(self.btn_cerrar, flag=wx.BOTTOM, border=5)
+        sizer.Add(botones, flag=wx.EXPAND | wx.ALL, border=10)
 
         # Ctrl+C copia el resultado desde cualquier control del diálogo (la lista o un botón)
         id_copiar = wx.NewIdRef()
@@ -66,7 +79,8 @@ class DialogoHistorial(wx.Dialog):
         hay = bool(self._visibles)
         if hay:
             self.lista.SetSelection(min(seleccion, len(self._visibles) - 1))
-        for boton in (self.btn_mostrar, self.btn_usar, self.btn_copiar, self.btn_eliminar, self.btn_vaciar):
+        for boton in (self.btn_mostrar, self.btn_usar, self.btn_copiar, self.btn_exportar,
+                      self.btn_exportar_todo, self.btn_eliminar, self.btn_vaciar):
             boton.Enable(hay)
 
     def _enfocar_tras_borrar(self) -> None:
@@ -104,6 +118,24 @@ class DialogoHistorial(wx.Dialog):
                           tr("Copiado al portapapeles"), wx.OK | wx.ICON_INFORMATION, self)
         else:
             wx.MessageBox(tr("No se pudo abrir el portapapeles."), tr("Error"), wx.OK | wx.ICON_ERROR, self)
+        self.lista.SetFocus()
+
+    def _on_exportar(self, event):
+        """Exporta la operación elegida (como Resultado > Exportar a archivo...); el historial sigue abierto."""
+        elegido = self.seleccionado()
+        if elegido is None:
+            return
+        exportar_con_dialogo(self, tr("Exportar resultado"), elegido.operacion or "resultado",
+                             lambda formato, ruta: exportar.guardar(elegido, formato, ruta))
+        self.lista.SetFocus()
+
+    def _on_exportar_todo(self, event):
+        """Exporta todas las operaciones del historial (como Ctrl+Mayús+E); el historial sigue abierto."""
+        entradas = self.historial.entradas()
+        if not entradas:
+            return
+        exportar_con_dialogo(self, tr("Exportar historial"), tr("historial"),
+                             lambda formato, ruta: exportar.guardar_historial(entradas, formato, ruta))
         self.lista.SetFocus()
 
     def _on_eliminar(self, event):

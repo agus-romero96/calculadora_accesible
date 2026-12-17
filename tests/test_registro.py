@@ -83,7 +83,7 @@ def test_datos_y_menus_existen_en_la_interfaz():
     from interfaz.formularios_guiados import FORMULARIOS
     for op in REGISTRO:
         assert op.clave in FORMULARIOS, op.clave
-        assert op.menu is None or op.menu in main.CalculadoraAccesible.MENUS, op.clave
+        assert FORMULARIOS[op.clave].categoria, op.clave  # su submenú en Calcular
 
 
 def test_atajos_sin_repetir():

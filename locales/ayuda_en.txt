@@ -65,8 +65,28 @@ USER MANUAL: ACCESSIBLE SCIENTIFIC CALCULATOR
                         Escape (or Close) closes it and returns to where
                         you were, without erasing the result on screen.
    [Alt]              : Open the menu bar.
+   Help > Keyboard shortcut list: every shortcut in a read-only
+   window, with the menu of each one (Escape closes it).
+
+   THE MENU BAR has four menus:
+     - Calculate : Evaluate (Ctrl + Enter), New guided calculation
+                   (Ctrl + N), one submenu per category (the same as
+                   in guided calculation), Options and language
+                   (Ctrl + ,) and Exit. Submenus: Arithmetic and
+                   expressions; Equations and systems; Matrices and
+                   linear algebra; Differential calculus; Limits,
+                   integrals and ODEs. Every operation keeps its
+                   shortcut.
+     - Result    : Show step-by-step explanation, Copy as submenu
+                   (result, full explanation, LaTeX and MathML) and
+                   Export to file.
+     - History   : View history (Ctrl + H). Exporting and clearing
+                   are done with the buttons of the history window.
+     - Help      : Help (F1), Keyboard shortcut list and Check for
+                   updates.
    2x2 systems by substitution, equalization or elimination:
-   Algebra menu, '2x2 system by classical method' submenu.
+   Calculate menu, Equations and systems, '2x2 system by classical
+   method' submenu.
 
    If a calculation takes a while, the 'Calculating' dialog opens.
    You can press Cancel to stop it: the calculation is interrupted
@@ -292,7 +312,7 @@ USER MANUAL: ACCESSIBLE SCIENTIFIC CALCULATOR
    - Does it say a calculation is in progress? Wait for it to finish,
      or press Cancel in the 'Calculating' dialog.
 
-7. COPYING AND EXPORTING RESULTS (Result menu)
+7. COPYING AND EXPORTING RESULTS (Result menu, Copy as submenu)
    [Ctrl + Shift + C] : Copy only the result (e.g. x = 6, y = 4).
    [Ctrl + Shift + A] : Copy the full explanation.
    [Ctrl + Shift + L] : Copy the result as LaTeX.
@@ -305,7 +325,7 @@ USER MANUAL: ACCESSIBLE SCIENTIFIC CALCULATOR
 
 8. LANGUAGE
    The language (Spanish or English) is chosen in the 'Options
-   and language' dialog (Ctrl + comma, or the Operations menu), in
+   and language' dialog (Ctrl + comma, or the Calculate menu), in
    the 'Language / Idioma' list. When you press OK, the menus,
    buttons and labels change at once, without restarting; new
    results are shown in the chosen language (the one already on
@@ -314,7 +334,7 @@ USER MANUAL: ACCESSIBLE SCIENTIFIC CALCULATOR
 9. CALCULATION HISTORY (History menu)
    Every successful calculation is saved in the history (up to 200
    calculations). It is kept when you close the calculator; to
-   erase it, use History > Clear history.
+   erase it, use the 'Clear all' button of the history window.
    [Ctrl + H]         : View the history. It is a list with the
                         most recent calculation first.
      - Enter          : Show that calculation in full. It becomes the
@@ -323,14 +343,22 @@ USER MANUAL: ACCESSIBLE SCIENTIFIC CALCULATOR
                         box so you can edit it and calculate again.
      - Ctrl + C       : Copy the result of that calculation without
                         closing the history (also Alt + P).
-     - Delete         : Remove that calculation from the history. If the
-                        history becomes empty, focus moves to Close.
+     - Alt + X        : Export operation: saves that calculation to a
+                        file (like Ctrl + E with a result).
+     - Alt + W        : Export the whole history to a file.
+     - Delete         : Remove that calculation from the history (also
+                        Alt + D). Alt + A (Clear all) empties the
+                        history, after confirming. If the history
+                        becomes empty, focus moves to Close.
      - Escape         : Close the history.
-   [Ctrl + Shift + E] : Export the whole history to a file
-                        (same formats as a single result).
+   Copying and exporting do not close the history: focus returns to
+   the list. With Tab: list, Show, Use input, Copy result, Export
+   operation, Export whole history, Delete, Clear all and Close.
+   [Ctrl + Shift + E] : From the main window, export the whole history
+                        to a file (same formats as a single result).
 
 10. OPTIONS ('Options and language' dialog)
-   [Ctrl + ,] (Ctrl + comma), or Operations menu, 'Options and
+   [Ctrl + ,] (Ctrl + comma), or Calculate menu, 'Options and
    language...', opens a dialog with all the options. Tab moves
    through:
      - Language / Idioma : list with Español and English.
@@ -371,7 +399,7 @@ USER MANUAL: ACCESSIBLE SCIENTIFIC CALCULATOR
    To stop checking at startup, uncheck 'Check for updates at
    startup' in 'Options and language' (Ctrl + comma).
 
-12. GUIDED CALCULATION (Ctrl + N, 'New guided calculation' button or Operations menu)
+12. GUIDED CALCULATION (Ctrl + N, 'New guided calculation' button or Calculate menu)
    It asks for the data in a form, field by field, so you do not
    have to remember how to type it in the input box.
    First choose the operation:

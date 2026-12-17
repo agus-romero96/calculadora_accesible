@@ -19,7 +19,7 @@ from test_entrega_d_guiada import recorrido_tab
 
 ORDEN_TAB = ["Idioma / Language", "Mostrar el paso a paso en los resultados",
              "Buscar actualizaciones al iniciar", "Aceptar", "Cancelar"]
-BARRA = ["&Operaciones", "&Cálculo", "&Álgebra", "Res&ultado", "&Historial", "A&yuda"]
+BARRA = ["&Calcular", "Res&ultado", "&Historial", "A&yuda"]
 
 
 @pytest.fixture(autouse=True)
@@ -195,13 +195,13 @@ def item_por_texto(frame, texto):
 def test_barra_de_menus_simplificada(opciones_por_defecto, mensajes):
     barra = opciones_por_defecto.GetMenuBar()
     assert [barra.GetMenuLabel(i) for i in range(barra.GetMenuCount())] == BARRA
-    for viejo in ("Opciones", "Idioma / Language"):
+    for viejo in ("Opciones", "Idioma / Language", "Operaciones", "Cálculo", "Álgebra"):
         assert barra.FindMenu(viejo) == wx.NOT_FOUND
 
 
-def test_opciones_en_operaciones_con_ctrl_coma(opciones_por_defecto, mensajes):
+def test_opciones_en_calcular_con_ctrl_coma(opciones_por_defecto, mensajes):
     barra = opciones_por_defecto.GetMenuBar()
-    operaciones = barra.GetMenu(barra.FindMenu("Operaciones"))
+    operaciones = barra.GetMenu(barra.FindMenu("Calcular"))
     etiquetas = [i.GetItemLabelText() for i in operaciones.GetMenuItems()]
     # Justo antes de Salir, tras el separador
     assert etiquetas[-2:] == ["Opciones e idioma...", "Salir"]
@@ -229,14 +229,15 @@ def test_atajos_sin_colisiones(opciones_por_defecto, mensajes):
             assert clave not in atajos, (item.GetItemLabelText(), atajos.get(clave))
             atajos[clave] = item.GetItemLabelText()
     assert (wx.ACCEL_CTRL, ord(",")) in atajos
-    # La tabla de la ventana (Ctrl+Enter, Ctrl+Retroceso) no pisa otra orden de los menús
+    # La tabla de la ventana (Ctrl+Enter, Ctrl+Retroceso, F6, Ctrl+Mayús+E) no pisa otra orden de los menús
     assert atajos[(wx.ACCEL_CTRL, wx.WXK_RETURN)] == "Evaluar"
     assert (wx.ACCEL_CTRL, wx.WXK_BACK) not in atajos
+    assert (wx.ACCEL_CTRL | wx.ACCEL_SHIFT, ord("E")) not in atajos
     # Se conservan todos los de antes
     for esperado in ("Ctrl+S", "Ctrl+F", "Ctrl+D", "Ctrl+Shift+D", "Ctrl+I", "Ctrl+Shift+I", "Ctrl+L",
                      "Ctrl+T", "Ctrl+Shift+X", "Ctrl+Shift+T", "Ctrl+J", "Ctrl+Shift+R", "Ctrl+R",
                      "Ctrl+G", "Ctrl+M", "Ctrl+K", "Ctrl+Shift+C", "Ctrl+Shift+A", "Ctrl+Shift+L",
-                     "Ctrl+Shift+M", "Ctrl+E", "Ctrl+H", "Ctrl+Shift+E", "Ctrl+Shift+P", "F1", "Ctrl+N"):
+                     "Ctrl+Shift+M", "Ctrl+E", "Ctrl+H", "Ctrl+Shift+P", "F1", "Ctrl+N"):
         entrada = wx.AcceleratorEntry()
         assert entrada.FromString(esperado)
         assert (entrada.GetFlags(), entrada.GetKeyCode()) in atajos, esperado
@@ -259,7 +260,7 @@ def test_cambio_de_idioma_en_caliente(opciones_por_defecto, mensajes):
     frame.aplicar_opciones("en", True, True)
     barra = frame.GetMenuBar()
     assert [barra.GetMenuLabel(i) for i in range(barra.GetMenuCount())] == [
-        "&Operations", "&Calculus", "&Algebra", "Res&ult", "Hi&story", "&Help"]
+        "&Calculate", "Res&ult", "Hi&story", "&Help"]
     assert frame.btn_calc.GetLabel() == "&Calculate (Ctrl+Enter)"
     assert frame.lbl_input.GetLabel() == i18n.tr("&Entrada Matemática:")
     assert frame.btn_guiado.GetName() == "New guided calculation"
@@ -271,7 +272,7 @@ def test_cambio_de_idioma_en_caliente(opciones_por_defecto, mensajes):
     item = item_por_texto(frame, "Options and language...")
     assert (item.GetAccel().GetFlags(), item.GetAccel().GetKeyCode()) == (wx.ACCEL_CTRL, ord(","))
     frame.aplicar_opciones("es", True, True)
-    assert frame.GetMenuBar().FindMenu("Cálculo") != wx.NOT_FOUND
+    assert frame.GetMenuBar().FindMenu("Calcular") != wx.NOT_FOUND
     assert frame.btn_calc.GetLabel() == "&Calcular (Ctrl+Enter)"
     assert configuracion.leer(configuracion.IDIOMA) == "es"
 
@@ -343,7 +344,7 @@ def test_on_opciones_aceptar_aplica_y_devuelve_el_foco(opciones_por_defecto, men
     # Al abrirse: foco en Idioma y los valores actuales
     assert automatico.vistos == [(True, "es", True, True)]
     assert i18n.idioma_actual() == "en" and frame.buscar_al_iniciar is False
-    assert frame.GetMenuBar().FindMenu("Calculus") != wx.NOT_FOUND
+    assert frame.GetMenuBar().FindMenu("Calculate") != wx.NOT_FOUND
     assert len(mensajes) == 1
     # El foco vuelve a Resultados, donde estaba; el texto mostrado no cambia
     assert wx.Window.FindFocus() is frame.output_text
