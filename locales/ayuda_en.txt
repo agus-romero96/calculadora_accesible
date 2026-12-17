@@ -335,3 +335,44 @@ USER MANUAL: ACCESSIBLE SCIENTIFIC CALCULATOR
    To check at any time: Help menu, 'Check for updates'.
    To stop checking at startup, uncheck 'Check for updates at
    startup' in the Options menu.
+
+12. GUIDED CALCULATION ('New guided calculation' button or Operations menu)
+   It asks for the data in a form, field by field, so you do not
+   have to remember how to type it in the input box.
+   First choose the operation:
+     - Category   : Arithmetic and expressions; Equations and systems;
+                    Matrices and linear algebra; Differential calculus;
+                    Limits, integrals and ODEs. When you change it with
+                    the arrow keys, the list below is updated.
+     - Operation  : list with the name and an example of each one.
+     - Search     : type part of the name, the example or the category
+                    (accents and capitals do not matter) to see the
+                    matching operations of all categories. Clearing it
+                    brings back the category.
+     - Continue (Enter) opens the form; Cancel (Escape) leaves.
+   In each form, Calculate (Enter) sends the data and Cancel (Escape)
+   leaves without calculating. If a value is missing, you are told
+   and the focus goes to that field. If the calculation fails, the
+   form opens again with everything you typed, so you can fix it.
+   'Insert expression...' inserts a function or structure into the
+   last math field you were in; in any of them the context menu
+   (Shift + F10 or the Applications key) also works.
+   Forms for differential equations, systems and matrices:
+     - Differential equation: the equation (y' = 2*x*y), the method
+       (Automatic, Laplace transform, Power series or Known solution
+       y1) and the optional initial conditions (y(0) = 1, y'(0) = 0).
+       The 'Known solution y1' field only appears when you choose
+       that method.
+     - System (Gauss-Jordan): choose the number of equations (2 to 6)
+       and type one in each field 'Equation 1', 'Equation 2'...
+       Changing the number does not lose what you already typed.
+       Empty fields are ignored.
+     - 2x2 system by classical method: the method (substitution,
+       equalization or elimination) and the two equations.
+     - Inverse matrix and Determinant: choose the size (2x2, 3x3 or
+       4x4) and type one value in each cell ('Row 1, column 1'...).
+       Tab goes through the cells row by row. Ctrl + Up and Ctrl + Down
+       move to the cell above or below; Ctrl + Left and Ctrl + Right,
+       to the cell beside it when the cursor is at the start or the
+       end of the text (inside the text they still move by words).
+       Changing the size keeps the values.

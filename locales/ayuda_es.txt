@@ -330,3 +330,45 @@ MANUAL DE USUARIO: CALCULADORA CIENTÍFICA ACCESIBLE
    'Buscar actualizaciones'.
    Para que no lo compruebe al abrir, desmarque en el menú
    Opciones la casilla 'Buscar actualizaciones al iniciar'.
+
+12. CÁLCULO GUIADO (botón 'Nuevo cálculo guiado' o menú Operaciones)
+   Pide los datos en un formulario, campo a campo, sin tener que
+   recordar la forma de escribirlos en el cuadro de entrada.
+   Primero se elige la operación:
+     - Categoría  : Aritmética y expresiones; Ecuaciones y sistemas;
+                    Matrices y álgebra lineal; Cálculo diferencial;
+                    Límites, integrales y EDO. Al cambiarla con las
+                    flechas, la lista de abajo se actualiza.
+     - Operación  : lista con el nombre y un ejemplo de cada una.
+     - Buscar     : escriba parte del nombre, del ejemplo o de la
+                    categoría (sin importar tildes ni mayúsculas) para
+                    ver las operaciones de todas las categorías que
+                    coinciden. Al borrarlo vuelve la categoría.
+     - Continuar (Enter) abre el formulario; Cancelar (Escape) sale.
+   En cada formulario, Calcular (Enter) envía los datos y Cancelar
+   (Escape) sale sin calcular. Si falta un dato, se avisa y el foco
+   va a ese campo. Si el cálculo da error, el formulario vuelve a
+   abrirse con todo lo que escribió, para corregirlo.
+   'Insertar expresión...' inserta una función o estructura en el
+   último campo matemático en el que estuvo; en cualquiera de ellos
+   también sirve el menú contextual (Mayús + F10 o tecla Aplicaciones).
+   Formularios de ecuaciones diferenciales, sistemas y matrices:
+     - Ecuación diferencial: la ecuación (y' = 2*x*y), el método
+       (Automático, Transformada de Laplace, Serie de potencias o
+       Solución conocida y1) y las condiciones iniciales, opcionales
+       (y(0) = 1, y'(0) = 0). El campo 'Solución conocida y1' solo
+       aparece al elegir ese método.
+     - Sistema (Gauss-Jordan): elija la cantidad de ecuaciones (2 a
+       6) y escriba una en cada campo 'Ecuación 1', 'Ecuación 2'...
+       Al cambiar la cantidad no se pierde lo ya escrito. Los campos
+       vacíos se ignoran.
+     - Sistema 2x2 por método clásico: el método (sustitución,
+       igualación o reducción) y las dos ecuaciones.
+     - Matriz inversa y Determinante: elija la dimensión (2x2, 3x3 o
+       4x4) y escriba un valor en cada celda ('Fila 1, columna 1'...).
+       Tab recorre las celdas fila a fila. Ctrl + Arriba y Ctrl + Abajo
+       pasan a la celda de arriba o de abajo; Ctrl + Izquierda y
+       Ctrl + Derecha, a la de al lado cuando el cursor está al
+       principio o al final del texto (dentro del texto siguen
+       moviendo por palabras). Al cambiar la dimensión se conservan
+       los valores.

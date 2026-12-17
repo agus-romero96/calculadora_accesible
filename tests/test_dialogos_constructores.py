@@ -222,7 +222,8 @@ def test_cancelar_mientras_se_valida_no_bloquea_wx(aplicacion_wx, monkeypatch):
         dialogo.Destroy()
 
 
-@pytest.mark.parametrize('clave', [op[0] for op in interfaz_guiada.OPCIONES])
+@pytest.mark.parametrize('clave', [op[0] for op in interfaz_guiada.OPCIONES
+                                   if interfaz_guiada.FORMULARIOS[op[0]].dialogo == 'estandar'])
 @pytest.mark.parametrize('indice,tipo,expresion', [
     (0, 'fraccion', '(x+1)/(x-2)'),
     (1, 'raiz', 'sqrt(x+1)'),

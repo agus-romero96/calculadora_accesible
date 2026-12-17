@@ -1,4 +1,6 @@
 """Formularios nativos; solo recogen datos, el cálculo pertenece al proceso existente."""
+import string
+import unicodedata
 from dataclasses import dataclass
 
 import wx
@@ -7,7 +9,9 @@ from nucleo.i18n import N_, tr
 from nucleo.puente import OPERACION, Operacion
 from interfaz.dialogos_constructores import insertar_constructor
 from interfaz.herramientas_matematicas import instalar_menu, boton_catalogo
-from interfaz.formularios_guiados import FORMULARIOS, OPCIONES, CampoObligatorio, construir_argumentos
+from interfaz.formularios_guiados import (CATEGORIAS_OPERACIONES, FORMULARIOS, OPCIONES, CampoObligatorio,
+                                         construir_argumentos, formularios_por_categoria)
+from interfaz.dialogos_guiados_avanzados import DialogoEDO, DialogoMatriz, DialogoSistema
 
 
 PLANTILLAS = (
@@ -139,21 +143,150 @@ class DialogoCalculo(wx.Dialog):
         self.EndModal(wx.ID_OK)
 
 
+def _sin_tildes(texto):
+    """Para buscar sin distinguir mayúsculas ni tildes ("limite" encuentra "Límite")."""
+    return "".join(c for c in unicodedata.normalize("NFD", texto.casefold()) if unicodedata.category(c) != "Mn")
+
+
+class DialogoSelectorOperacion(wx.Dialog):
+    """
+    Elige la operación guiada por categorías. Orden de Tab: Categoría (foco inicial),
+    Operación, Buscar, Continuar y Cancelar. Cambiar de categoría rellena la lista y
+    selecciona su primera operación sin mover el foco; escribir en Buscar filtra en todas
+    las categorías (por nombre, ejemplo o categoría) y, al vaciarlo, vuelve la categoría.
+    """
+
+    def __init__(self, parent):
+        super().__init__(parent, title=tr("Nuevo cálculo guiado"))
+        self.visibles = ()
+        sizer = wx.BoxSizer(wx.VERTICAL)
+        sizer.Add(wx.StaticText(self, label=tr("Elija qué desea calcular:")), 0, wx.ALL, 10)
+        sizer.Add(wx.StaticText(self, label=tr("&Categoría:")), 0, wx.LEFT, 10)
+        self.categoria = wx.Choice(self, choices=[tr(n) for n in CATEGORIAS_OPERACIONES.values()],
+                                   name=wx.Control.RemoveMnemonics(tr("&Categoría:")))
+        self.categoria.SetSelection(0)
+        sizer.Add(self.categoria, 0, wx.EXPAND | wx.ALL, 10)
+        sizer.Add(wx.StaticText(self, label=tr("&Operación:")), 0, wx.LEFT, 10)
+        self.lista = wx.ListBox(self, style=wx.LB_SINGLE, size=(560, 160),
+                                name=wx.Control.RemoveMnemonics(tr("&Operación:")))
+        sizer.Add(self.lista, 1, wx.EXPAND | wx.ALL, 10)
+        self.descripcion = wx.StaticText(self, name=tr("Descripción:"))
+        sizer.Add(self.descripcion, 0, wx.EXPAND | wx.ALL, 10)
+        sizer.Add(wx.StaticText(self, label=tr("&Buscar:")), 0, wx.LEFT, 10)
+        self.buscar = wx.TextCtrl(self, name=wx.Control.RemoveMnemonics(tr("&Buscar:")))
+        sizer.Add(self.buscar, 0, wx.EXPAND | wx.ALL, 10)
+        botones = wx.StdDialogButtonSizer()
+        self.continuar = wx.Button(self, wx.ID_OK, label=tr("Continuar"), name=tr("Continuar"))
+        cancelar = wx.Button(self, wx.ID_CANCEL, label=tr("Cancelar"), name=tr("Cancelar"))
+        botones.AddButton(self.continuar)
+        botones.AddButton(cancelar)
+        botones.Realize()
+        self.continuar.SetDefault()
+        self.SetEscapeId(wx.ID_CANCEL)
+        sizer.Add(botones, 0, wx.ALL | wx.ALIGN_RIGHT, 10)
+        self.categoria.Bind(wx.EVT_CHOICE, self._on_categoria)
+        self.lista.Bind(wx.EVT_LISTBOX, lambda e: self._describir())
+        self.lista.Bind(wx.EVT_LISTBOX_DCLICK, self._on_continuar)
+        self.buscar.Bind(wx.EVT_TEXT, lambda e: self.filtrar())
+        self.continuar.Bind(wx.EVT_BUTTON, self._on_continuar)
+        self.filtrar()
+        self.SetSizerAndFit(sizer)
+        self.CentreOnParent()
+        self.categoria.SetFocus()
+
+    @property
+    def clave_categoria(self):
+        return list(CATEGORIAS_OPERACIONES)[self.categoria.GetSelection()]
+
+    @property
+    def clave(self):
+        """Operación elegida, o None si la lista está vacía."""
+        indice = self.lista.GetSelection()
+        return self.visibles[indice].clave if indice != wx.NOT_FOUND and self.visibles else None
+
+    def _on_categoria(self, event):
+        # Elegir una categoría muestra esa categoría: se abandona la búsqueda (sin mover el foco)
+        self.buscar.ChangeValue("")
+        self.filtrar()
+
+    def filtrar(self):
+        """Rellena la lista según Buscar (si tiene texto) o según la categoría, y elige la primera."""
+        consulta = _sin_tildes(self.buscar.GetValue().strip())
+        if consulta:
+            def coincide(f):
+                textos = (tr(f.nombre), tr(f.ejemplo), tr(CATEGORIAS_OPERACIONES[f.categoria]))
+                return any(consulta in _sin_tildes(t) for t in textos)
+            self.visibles = tuple(f for f in FORMULARIOS.values() if coincide(f))
+        else:
+            self.visibles = formularios_por_categoria(self.clave_categoria)
+        # Como en el selector anterior, cada opción dice su nombre y su ejemplo
+        self.lista.Set([tr(f.nombre) + ": " + tr(f.ejemplo) for f in self.visibles])
+        if self.visibles:
+            self.lista.SetSelection(0)
+        self.continuar.Enable(bool(self.visibles))
+        self._describir()
+
+    def _describir(self):
+        indice = self.lista.GetSelection()
+        if not self.visibles or indice == wx.NOT_FOUND:
+            texto = tr("No hay operaciones que coincidan con la búsqueda.")
+        else:
+            formulario = self.visibles[indice]
+            texto = tr(CATEGORIAS_OPERACIONES[formulario.categoria]) + ". " + tr(formulario.ejemplo)
+        self.descripcion.SetLabel(texto)
+        self.descripcion.Wrap(560)
+        self.Layout()
+
+    def _on_continuar(self, event):
+        if self.clave is not None:
+            self.EndModal(wx.ID_OK)
+
+
+def elegir_operacion(parent):
+    """Muestra el selector y devuelve la clave de la operación, o None si se cancela."""
+    selector = DialogoSelectorOperacion(parent)
+    try:
+        if selector.ShowModal() != wx.ID_OK:
+            return None
+        return selector.clave
+    finally:
+        selector.Destroy()
+
+
+# formulario.dialogo -> nombre de la clase que recoge los datos (se busca al usarla)
+CLASES_DIALOGO = {"estandar": "DialogoCalculo", "edo": "DialogoEDO", "sistema": "DialogoSistema",
+                  "matriz": "DialogoMatriz"}
+
+
+def crear_dialogo(parent, clave, valores=None):
+    clase = globals()[CLASES_DIALOGO[FORMULARIOS[clave].dialogo]]
+    return clase(parent, clave) if valores is None else clase(parent, clave, valores)
+
+
+def descripcion_progreso(operacion, argumentos):
+    """«Calculando {descripción}»: con el orden, el método traducido, etc.; sin fallar si falta un dato."""
+    datos = dict(zip(FORMULARIOS[operacion.clave].argumentos, argumentos))
+    if operacion.variantes and datos.get("metodo") in operacion.variantes:
+        datos["metodo"] = tr(operacion.variantes[datos["metodo"]]).lower()
+    marcadores = {campo for _, campo, _, _ in string.Formatter().parse(operacion.descripcion) if campo}
+    if not marcadores <= set(datos):
+        return tr(operacion.nombre)  # falta un dato: el nombre de la operación, sin {marcadores}
+    try:
+        return tr(operacion.descripcion, **datos)
+    except (KeyError, IndexError, ValueError):
+        return tr(operacion.nombre)
+
+
 def solicitar_calculo(parent, anterior=None):
     """Al recuperar un envío, restaura su formulario sin repetir la selección de operación."""
     if anterior is None:
-        selector = wx.SingleChoiceDialog(parent, tr("Elija qué desea calcular:"),
-            tr("Nuevo cálculo guiado"), [tr(nombre) + ": " + tr(descripcion) for _, nombre, descripcion in OPCIONES])
-        try:
-            if selector.ShowModal() != wx.ID_OK:
-                return None
-            clave = OPCIONES[selector.GetSelection()][0]
-        finally:
-            selector.Destroy()
-        dialogo = DialogoCalculo(parent, clave)
+        clave = elegir_operacion(parent)
+        if clave is None:
+            return None
+        dialogo = crear_dialogo(parent, clave)
     else:
         clave = anterior.operacion.clave
-        dialogo = DialogoCalculo(parent, clave, anterior.valores)
+        dialogo = crear_dialogo(parent, clave, anterior.valores)
     try:
         if dialogo.ShowModal() == wx.ID_OK:
             return SolicitudGuiada(FORMULARIOS[clave].operacion, dialogo.argumentos, dialogo.obtener_valores())
@@ -180,5 +313,4 @@ def iniciar_calculo_guiado(parent, anterior=None):
             parent.presentar_resultado(resultado)
 
     op, args = solicitud
-    datos = dict(zip(FORMULARIOS[op.clave].argumentos, args))
-    parent._ejecutar(op.metodo, args, tr(op.descripcion, **datos), al_finalizar=terminado)
+    parent._ejecutar(op.metodo, args, descripcion_progreso(op, args), al_finalizar=terminado)

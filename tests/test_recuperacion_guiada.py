@@ -208,10 +208,19 @@ def test_error_del_proceso_recupera_datos_y_permite_corregir_o_cancelar(
     padre = VentanaPrueba(proceso)
     fabrica = gui.DialogoCalculo
     formularios, mensajes, errores, timers, selecciones = [], [], [], [], []
-    selector = SimpleNamespace(ShowModal=lambda: wx.ID_OK,
-        GetSelection=lambda: selecciones.append(True) or [op[0] for op in gui.OPCIONES].index(clave),
-        Destroy=lambda: None)
-    monkeypatch.setattr(wx, 'SingleChoiceDialog', lambda *a: selector)
+    class Selector:
+        def ShowModal(self):
+            return wx.ID_OK
+
+        @property
+        def clave(self):
+            selecciones.append(True)
+            return clave
+
+        def Destroy(self):
+            pass
+
+    monkeypatch.setattr(gui, 'DialogoSelectorOperacion', lambda *a: Selector())
 
     def mensaje(texto, *args, **kwargs):
         mensajes.append((texto, wx.IsMainThread()))
