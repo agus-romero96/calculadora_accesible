@@ -18,6 +18,7 @@ from nucleo.proceso_calculo import ProcesoCalculo
 from nucleo.puente import OPERACION, REGISTRO, CoreMatematico, ResultadoOperacion
 from interfaz import ventana_historial
 from interfaz import interfaz_guiada
+from interfaz.dialogo_opciones import DialogoOpciones
 from interfaz.herramientas_matematicas import instalar_menu, boton_catalogo
 from interfaz.portapapeles import poner_en_portapapeles
 from _version import __version__
@@ -88,6 +89,10 @@ class CalculadoraAccesible(wx.Frame):
     # Largo máximo de las novedades de una versión en el diálogo de actualización
     LARGO_MAXIMO_NOVEDADES = 1500
 
+    # Atajo de «Opciones e idioma...». Ctrl+, es el habitual para las preferencias y no lo
+    # usa ninguna operación (puente.REGISTRO), ni el editor, ni la ventana (tests/test_dialogo_opciones.py lo comprueba).
+    ATAJO_OPCIONES = "Ctrl+,"
+
     # Menús con las operaciones del registro (Operacion.menu), en el orden de la barra
     MENUS = {"operaciones": N_("&Operaciones"), "calculo": N_("&Cálculo"), "algebra": N_("&Álgebra")}
 
@@ -105,7 +110,7 @@ class CalculadoraAccesible(wx.Frame):
         self.ultimo_resultado = None
         # Operaciones guardadas (menú Historial); se conservan entre sesiones
         self.historial = Historial(ruta_historial())
-        # Explicación paso a paso o solo el resultado (menú Opciones); se recuerda
+        # Explicación paso a paso o solo el resultado (Opciones e idioma, Ctrl+Shift+P); se recuerda
         self.modo_respuesta = configuracion.leer(configuracion.MODO_RESPUESTA)
         self.buscar_al_iniciar = configuracion.leer(configuracion.BUSCAR_ACTUALIZACIONES)
         self._buscando_actualizacion = False
@@ -160,17 +165,83 @@ class CalculadoraAccesible(wx.Frame):
         self._wx_locale = wx.Locale(idioma)
 
     def on_idioma(self, codigo):
+        """Cambia el idioma en caliente, lo confirma y devuelve el foco a la entrada."""
+        if self.cambiar_idioma(codigo):
+            self._confirmar_idioma(codigo)
+        self.input_text.SetFocus()
+
+    def cambiar_idioma(self, codigo) -> bool:
+        """
+        Cambia el idioma sin reiniciar: lo guarda, traduce los textos de wxWidgets y
+        reconstruye los menús y las etiquetas de la ventana. False si ya era ese idioma.
+        El resultado que se está mostrando se queda como está (se calculó en el otro idioma).
+        """
         if codigo == i18n.idioma_actual():
-            return
+            return False
         i18n.establecer_idioma(codigo)
         i18n.guardar_idioma(codigo)
         self._aplicar_locale_wx()
         self.crear_menus()
         self.actualizar_textos()
+        return True
+
+    def _confirmar_idioma(self, codigo):
         wx.MessageBox(tr("Idioma cambiado a {idioma}. Los nuevos resultados se mostrarán en este idioma.",
                          idioma=i18n.IDIOMAS[codigo]),
                       tr("Idioma"), wx.OK | wx.ICON_INFORMATION)
-        self.input_text.SetFocus()
+
+    # --- OPCIONES E IDIOMA (Ctrl+,) ---
+
+    def on_opciones(self, event):
+        """
+        Abre «Opciones e idioma». Al aceptar guarda las preferencias y las aplica sin
+        reiniciar; al cancelar no cambia nada. En los dos casos el foco vuelve al control
+        que lo tenía antes (la entrada o los resultados), o a la entrada si ya no existe.
+        """
+        if self._calculo_actual is not None:
+            # Cambiar el idioma a mitad de un cálculo borraría el aviso «Calculando...»
+            self._avisar_ocupado()
+            return
+        origen = wx.Window.FindFocus()
+        dlg = DialogoOpciones(self, i18n.idioma_actual(),
+                              self.modo_respuesta == configuracion.MODO_PASOS, self.buscar_al_iniciar)
+        try:
+            aceptado = dlg.ShowModal() == wx.ID_OK
+            elegido = (dlg.idioma, dlg.paso_a_paso, dlg.buscar_al_iniciar)
+        finally:
+            dlg.Destroy()
+        if aceptado:
+            self.aplicar_opciones(*elegido)
+        self._restaurar_foco(origen)
+
+    def aplicar_opciones(self, idioma, paso_a_paso, buscar_al_iniciar):
+        """Guarda y aplica las opciones del diálogo. Solo avisa de lo que cambió."""
+        if buscar_al_iniciar != self.buscar_al_iniciar:
+            self.buscar_al_iniciar = buscar_al_iniciar
+            configuracion.guardar(configuracion.BUSCAR_ACTUALIZACIONES, buscar_al_iniciar)
+        modo = configuracion.MODO_PASOS if paso_a_paso else configuracion.MODO_RESULTADO
+        modo_cambiado = modo != self.modo_respuesta
+        if modo_cambiado:
+            self.modo_respuesta = modo
+            configuracion.guardar(configuracion.MODO_RESPUESTA, modo)
+        # Cambiar el idioma reconstruye los menús; si no, se reconstruyen por la casilla del paso a paso
+        idioma_cambiado = self.cambiar_idioma(idioma)
+        if modo_cambiado and not idioma_cambiado:
+            self.crear_menus()
+        if idioma_cambiado:
+            self._confirmar_idioma(idioma)
+        if modo_cambiado and self.ultimo_resultado is not None:
+            # Como con Ctrl+Shift+P: el resultado actual se vuelve a mostrar en el nuevo modo
+            self.output_text.SetValue(self._texto_resultado(self.ultimo_resultado))
+            self.output_text.SetInsertionPoint(0)
+
+    def _restaurar_foco(self, origen):
+        """Foco al control de la ventana que lo tenía antes del diálogo; si no, a la entrada."""
+        destino = self.input_text
+        if origen and origen is not self and wx.GetTopLevelParent(origen) is self and origen.IsShownOnScreen() \
+                and origen.IsEnabled() and origen.AcceptsFocusFromKeyboard():
+            destino = origen
+        destino.SetFocus()
 
     # --- INTERFAZ ---
 
@@ -251,6 +322,9 @@ class CalculadoraAccesible(wx.Frame):
         """Construye (o reconstruye, al cambiar de idioma) la barra de menús."""
         menubar = wx.MenuBar()
 
+        # Barra: Operaciones, Cálculo, Álgebra, Resultado, Historial y Ayuda. Las opciones y
+        # el idioma ya no tienen menú propio: están en el diálogo «Opciones e idioma» (Ctrl+,),
+        # en Operaciones, junto a Salir; la casilla del paso a paso está en Resultado.
         # Menús de operaciones, construidos a partir del registro (puente.REGISTRO)
         menus = {clave: wx.Menu() for clave in self.MENUS}
         menus["operaciones"].Append(1001, tr("Evaluar") + "\tCtrl+Enter")
@@ -271,11 +345,16 @@ class CalculadoraAccesible(wx.Frame):
             else:
                 self._item(menu, op.etiqueta, op.atajo, lambda e, c=op.clave: self.on_operacion(c))
         menus["operaciones"].AppendSeparator()
+        self._item(menus["operaciones"], N_("Opciones e &idioma..."), self.ATAJO_OPCIONES, self.on_opciones)
         self.Bind(wx.EVT_MENU, lambda e: self.Close(),
                   menus["operaciones"].Append(wx.ID_EXIT, tr("Salir") + "\tAlt+F4"))
 
-        # Resultado: copiar y exportar
+        # Resultado: cómo se muestra, copiar y exportar
         m_res = wx.Menu()
+        item = m_res.AppendCheckItem(wx.ID_ANY, tr("Mostrar el &paso a paso") + "\tCtrl+Shift+P")
+        item.Check(self.modo_respuesta == configuracion.MODO_PASOS)
+        self.Bind(wx.EVT_MENU, self.on_modo_respuesta, item)
+        m_res.AppendSeparator()
         self._item(m_res, N_("Copiar resultado"), "Ctrl+Shift+C", self.on_copiar_resultado)
         self._item(m_res, N_("Copiar explicación completa"), "Ctrl+Shift+A", self.on_copiar_explicacion)
         self._item(m_res, N_("Copiar como LaTeX"), "Ctrl+Shift+L", self.on_copiar_latex)
@@ -290,22 +369,6 @@ class CalculadoraAccesible(wx.Frame):
         m_hist.AppendSeparator()
         self._item(m_hist, N_("Borrar historial"), None, self.on_borrar_historial)
 
-        # Idioma (el nombre del menú está en los dos idiomas para encontrarlo siempre)
-        m_idioma = wx.Menu()
-        for codigo, nombre in i18n.IDIOMAS.items():
-            item = m_idioma.AppendRadioItem(wx.ID_ANY, nombre)
-            item.Check(codigo == i18n.idioma_actual())
-            self.Bind(wx.EVT_MENU, lambda e, c=codigo: self.on_idioma(c), item)
-
-        # Opciones (se recuerdan entre sesiones)
-        m_opciones = wx.Menu()
-        item = m_opciones.AppendCheckItem(wx.ID_ANY, tr("Mostrar el &paso a paso") + "	Ctrl+Shift+P")
-        item.Check(self.modo_respuesta == configuracion.MODO_PASOS)
-        self.Bind(wx.EVT_MENU, self.on_modo_respuesta, item)
-        item = m_opciones.AppendCheckItem(wx.ID_ANY, tr("Buscar actualizaciones al &iniciar"))
-        item.Check(self.buscar_al_iniciar)
-        self.Bind(wx.EVT_MENU, self.on_buscar_al_iniciar, item)
-
         m_help = wx.Menu()
         self._item(m_help, N_("Ayuda"), "F1", self.mostrar_ayuda)
         self._item(m_help, N_("Buscar &actualizaciones..."), None, lambda e: self._buscar_actualizaciones(False))
@@ -314,8 +377,6 @@ class CalculadoraAccesible(wx.Frame):
             menubar.Append(menus[clave], tr(titulo))
         menubar.Append(m_res, tr("Res&ultado"))
         menubar.Append(m_hist, tr("&Historial"))
-        menubar.Append(m_opciones, tr("O&pciones"))
-        menubar.Append(m_idioma, tr("&Idioma / Language"))
         menubar.Append(m_help, tr("A&yuda"))
         self.SetMenuBar(menubar)
 
@@ -826,6 +887,7 @@ class CalculadoraAccesible(wx.Frame):
     # no dice nada si no hay versión nueva o no hay conexión; la del menú Ayuda, sí.
 
     def on_buscar_al_iniciar(self, event):
+        """Alterna buscar actualizaciones al iniciar (la casilla está en Opciones e idioma)."""
         self.buscar_al_iniciar = not self.buscar_al_iniciar
         configuracion.guardar(configuracion.BUSCAR_ACTUALIZACIONES, self.buscar_al_iniciar)
         self.crear_menus()

@@ -122,7 +122,12 @@ def paso5():  # menú y sistemas clásicos
     sub = [i for i in alg.GetMenuItems() if i.IsSubMenu()][0].GetSubMenu()
     check("menú: 3 métodos", [i.GetItemLabelText() for i in sub.GetMenuItems()] == ["Sustitución", "Igualación", "Reducción"])
     check("menú: Gauss con Ctrl+G", any("Gauss" in i.GetItemLabel() and "Ctrl+G" in i.GetItemLabel() for i in alg.GetMenuItems()))
-    check("menú: Resultado e Idioma", mb.FindMenu("Resultado") != wx.NOT_FOUND and mb.FindMenu("Idioma / Language") != wx.NOT_FOUND)
+    check("menú: Resultado, sin menús Opciones ni Idioma", mb.FindMenu("Resultado") != wx.NOT_FOUND
+          and mb.FindMenu("Idioma / Language") == wx.NOT_FOUND and mb.FindMenu("Opciones") == wx.NOT_FOUND)
+    ops = list(mb.GetMenu(mb.FindMenu("Operaciones")).GetMenuItems())
+    check("menú: Opciones e idioma (Ctrl+,) antes de Salir",
+          [i.GetItemLabelText() for i in ops[-2:]] == ["Opciones e idioma...", "Salir"]
+          and (ops[-2].GetAccel().GetFlags(), ops[-2].GetAccel().GetKeyCode()) == (wx.ACCEL_CTRL, ord(",")))
     f.input_text.SetValue("x + y = 10\nx - y = 2"); f.on_operacion("sistema_clasico", "igualacion")
     def despues():
         out = f.output_text.GetValue()
@@ -195,8 +200,9 @@ def paso9():  # cambio de idioma
     mb = f.GetMenuBar()
     check("inglés: menús traducidos", mb.FindMenu("Calculus") != wx.NOT_FOUND and mb.FindMenu("Result") != wx.NOT_FOUND)
     check("inglés: etiquetas traducidas", f.btn_calc.GetLabel() == "&Calculate (Ctrl+Enter)")
-    check("inglés: radio marcado", any(i.IsChecked() and i.GetItemLabelText() == "English"
-                                       for i in mb.GetMenu(mb.FindMenu("Language / Idioma")).GetMenuItems()))
+    check("inglés: Options and language en Operations",
+          any(i.GetItemLabelText() == "Options and language..."
+              for i in mb.GetMenu(mb.FindMenu("Operations")).GetMenuItems()))
     f.input_text.SetValue("x^3"); f.on_operacion("derivar")
     def despues():
         check("inglés: resultado traducido", f.output_text.GetValue().startswith("RESULT: 3*x**2"))
@@ -345,9 +351,9 @@ def paso11():  # cada operación del registro pide sus datos y llama a su métod
 def paso12():  # opción "Mostrar el paso a paso" (Ctrl+Shift+P)
     from nucleo import configuracion
     mb = f.GetMenuBar()
-    opciones = mb.GetMenu(mb.FindMenu("Opciones"))
-    casilla = opciones.GetMenuItems()[0]
-    check("modo: menú Opciones con la casilla marcada",
+    resultado = mb.GetMenu(mb.FindMenu("Resultado"))
+    casilla = resultado.GetMenuItems()[0]
+    check("modo: menú Resultado con la casilla marcada",
           casilla.IsCheckable() and casilla.IsChecked() and "Ctrl+Shift+P" in casilla.GetItemLabel())
     f.input_text.SetValue("x^2*sin(x)"); f.on_operacion("derivar")
 
@@ -359,7 +365,7 @@ def paso12():  # opción "Mostrar el paso a paso" (Ctrl+Shift+P)
         check("modo: se guarda", configuracion.leer(configuracion.MODO_RESPUESTA) == "resultado")
         mb = f.GetMenuBar()
         check("modo: la casilla se desmarca",
-              not mb.GetMenu(mb.FindMenu("Opciones")).GetMenuItems()[0].IsChecked())
+              not mb.GetMenu(mb.FindMenu("Resultado")).GetMenuItems()[0].IsChecked())
         f.input_text.SetValue("x^3"); f.on_operacion("derivar")
         cuando_libre(despues_nuevo)
 
@@ -408,15 +414,16 @@ def paso13():  # actualizaciones: buscar, ofrecer, omitir, descargar e instalar 
     from nucleo import actualizador
     from nucleo import configuracion
     mb = f.GetMenuBar()
-    casilla = mb.GetMenu(mb.FindMenu("Opciones")).GetMenuItems()[1]
-    check("actualizar: casilla 'al iniciar' marcada por defecto",
-          casilla.IsCheckable() and casilla.IsChecked() and "actualizaciones" in casilla.GetItemLabelText())
+    from interfaz.dialogo_opciones import DialogoOpciones
+    dlg = DialogoOpciones(f, "es", True, f.buscar_al_iniciar)
+    check("actualizar: casilla 'al iniciar' marcada por defecto en Opciones e idioma",
+          dlg.buscar_al_iniciar is True and "actualizaciones" in dlg.casilla_actualizaciones.GetLabel())
+    dlg.Destroy()
     check("actualizar: opción en el menú Ayuda", any("actualizaciones" in i.GetItemLabelText()
                                                     for i in mb.GetMenu(mb.FindMenu("Ayuda")).GetMenuItems()))
     f.on_buscar_al_iniciar(None)
     check("actualizar: desmarcar 'al iniciar' se guarda",
-          configuracion.leer(configuracion.BUSCAR_ACTUALIZACIONES) is False
-          and not f.GetMenuBar().GetMenu(f.GetMenuBar().FindMenu("Opciones")).GetMenuItems()[1].IsChecked())
+          configuracion.leer(configuracion.BUSCAR_ACTUALIZACIONES) is False and f.buscar_al_iniciar is False)
     f.on_buscar_al_iniciar(None)
 
     nueva = actualizador.Actualizacion("9.0.0", "- Novedad de prueba", "https://ejemplo/v9.0.0",

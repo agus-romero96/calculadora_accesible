@@ -98,3 +98,17 @@ Verificación manual pendiente con NVDA y JAWS reales, en español e inglés:
 - Revisar los cinco formularios con escalado de 150 % y 200 %.
 
 Las pruebas automáticas (`tests/test_entrega_d_guiada.py`) usan controles wx reales, recorren el Tab con eventos de navegación y calculan en el proceso separado; no certifican los anuncios de los lectores de pantalla.
+
+## Opciones e idioma (Ctrl+,) y barra de menús simplificada
+
+Las preferencias y el idioma están en un solo diálogo modal, «Opciones e idioma» (`interfaz/dialogo_opciones.py`), que se abre con Ctrl+, o desde Operaciones, antes de Salir. La barra queda en seis menús: Operaciones, Cálculo, Álgebra, Resultado, Historial y Ayuda. La casilla «Mostrar el paso a paso» (Ctrl+Shift+P) pasa a Resultado. El diálogo tiene, en este orden de Tab: Idioma / Language (lista con Español y English, cada uno con su nombre), Mostrar el paso a paso en los resultados (casilla), Buscar actualizaciones al iniciar (casilla), Aceptar (predeterminado) y Cancelar (Escape). Cada control tiene la etiqueta creada justo antes y el mismo nombre accesible. Al aceptar, el idioma cambia sin reiniciar (menús, botones, etiquetas y textos de wxWidgets) y el foco vuelve al control que lo tenía; si era el cuadro informativo, que no entra en el Tab, va a la entrada.
+
+Verificación manual pendiente con NVDA y JAWS reales, en español e inglés:
+
+- Pulsar Ctrl+, desde la entrada y desde Resultados (también con la distribución de teclado española): debe anunciarse el título del diálogo y la lista «Idioma / Language» con el idioma actual. Abrirlo también desde Alt, Operaciones.
+- Recorrer con Tab y Mayús+Tab; cambiar el idioma con flechas sin que se aplique antes de Aceptar; marcar y desmarcar las casillas con Espacio. Enter acepta y Escape cancela.
+- Aceptar un cambio de idioma: comprobar el aviso de confirmación en el idioma nuevo, la lectura de la barra de menús, los botones y las etiquetas, y que el foco vuelve al control de origen sin anuncios repetidos. El resultado que había en pantalla queda en el idioma anterior.
+- Cancelar tras cambiar todo: no debe cambiar nada. Desmarcar el paso a paso con un resultado en pantalla: debe mostrarse el resumen sin recalcular.
+- Comprobar que Ctrl+Shift+P sigue alternando el paso a paso y que su casilla del menú Resultado refleja el estado; que todos los atajos anteriores siguen funcionando; y revisar el diálogo con escalado de 150 % y 200 %.
+
+Las pruebas automáticas (`tests/test_dialogo_opciones.py`) usan controles wx reales y la ventana principal real con la configuración en una carpeta temporal; no certifican los anuncios de los lectores de pantalla.
