@@ -6,6 +6,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Sin publicar]
 
+## [1.8.0] - 2026-12-16
+
+Versión de la interfaz guiada y la versión portable: «Nuevo cálculo guiado» (`Ctrl+N`) lleva a todas las operaciones por categorías con formularios campo a campo; «Insertar expresión...» y el menú contextual ofrecen un catálogo de funciones y constructores de fracción, potencia y raíz; la barra de menús queda en cuatro menús (Calcular, Resultado, Historial y Ayuda), con la lista de atajos en Ayuda; las preferencias se reúnen en «Opciones e idioma» (`Ctrl+,`); `F6` y `Escape` pasan entre la entrada y los resultados, y la ayuda (`F1`) se abre en su propia ventana; el historial exporta una operación o todo; y hay una versión portable (ZIP) que guarda sus datos a su lado y se actualiza sola.
+
 ### Añadido
 
 - **Versión portable que se actualiza sola**: `compilar.py` genera además `Output\calculadora-accesible-portable-vX.Y.Z.zip`, la misma carpeta compilada con un `portable.txt` junto al ejecutable (el instalador no lo lleva; opción `--sin-portable`). Con ese archivo (`nucleo/portable.py`), la calculadora guarda `config.json` e `historial.json` en la carpeta `datos` de su lado en lugar de `%APPDATA%\CalculadoraAccesible`, para llevarla en una memoria USB con todo. Su actualización automática no ejecuta el instalador: el actualizador elige el ZIP portable de la Release (y exige que GitHub publique su SHA-256), lo extrae validando cada entrada antes de escribir nada (rutas absolutas, `..`, unidades, flujos alternativos, nombres reservados, enlaces, duplicados, tamaño; descarta lo que traiga para `datos`) y prepara un script `.bat` que, cuando la calculadora se cierra, hace una copia de seguridad, copia la versión nueva encima sin tocar `datos` (sin `/MIR`) y la abre con `--tras-actualizar`. La versión nueva escribe un marcador de salud cinco segundos después de abrir la ventana; si no lo hace en 90 segundos o se cierra antes, el script la termina, restaura la anterior y la abre, que avisa al iniciar y no vuelve a ofrecer esa versión al abrir. Si la calculadora no llega a cerrarse (por ejemplo, el usuario canceló), no se toca nada: el script nunca la cierra a la fuerza. No pide permiso de administrador. Por qué: el usuario pidió una versión portable que se actualizara como la instalada; el diseño sigue el del agente de actualizaciones (copia de seguridad, vuelta atrás y datos intocables), pero sin firma Ed25519, igual que el instalador, porque la descarga va por https desde GitHub y se comprueba con el SHA-256 que publica GitHub. Pruebas en `tests/test_portable.py`, incluido el `.bat` real sobre una instalación falsa en una carpeta con espacios, apóstrofo, eñe, `&` y `%` (actualización correcta, vuelta atrás si la nueva falla o se cuelga, y cancelación si no se cierra), con la carpeta `datos` comparada byte a byte. Ayuda (F1) y README actualizados.
@@ -626,7 +630,8 @@ Versión de calidad: corrige resultados matemáticos incorrectos (límites bilat
 
 Primera versión publicada con instalador para Windows: evaluación, simplificación y factorización; derivadas, integrales y límites con explicación paso a paso; sistemas por Gauss-Jordan e inversa por cofactores; interfaz accesible para NVDA.
 
-[Sin publicar]: https://github.com/agus-romero96/calculadora_accesible/compare/v1.7.0...HEAD
+[Sin publicar]: https://github.com/agus-romero96/calculadora_accesible/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/agus-romero96/calculadora_accesible/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/agus-romero96/calculadora_accesible/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/agus-romero96/calculadora_accesible/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/agus-romero96/calculadora_accesible/compare/v1.4.0...v1.5.0
