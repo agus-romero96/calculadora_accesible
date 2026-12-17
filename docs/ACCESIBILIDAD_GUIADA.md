@@ -125,3 +125,18 @@ Verificación manual pendiente con NVDA y JAWS reales, en español e inglés:
 - F1: anuncio del título «Ayuda» y del cuadro «Manual de usuario» con su primera línea; lectura con flechas, Ctrl+Inicio/Fin y «leer todo»; Tab a Cerrar y vuelta; Escape desde el cuadro y desde Cerrar; el foco vuelve al control de origen y el resultado anterior se puede seguir leyendo y copiando. Revisar el diálogo con escalado de 150 % y 200 %.
 
 Las pruebas automáticas (`tests/test_navegacion_teclado_ayuda.py`) usan controles wx reales y la ventana principal real; no certifican los anuncios de los lectores de pantalla.
+
+## Flujo único: menús y atajos abren el formulario guiado
+
+Los menús y atajos de las operaciones calculan directamente si no falta ningún dato; si falta alguno, abren el formulario guiado de esa operación (sin el selector) con la entrada principal en el primer campo y el foco en el dato que falta, con su texto seleccionado (`interfaz_guiada.abrir_formulario`, `formularios_guiados.precarga`). Ya no hay cuadros sueltos encadenados para la variable, el orden, el punto, la tendencia o los límites.
+
+Probado con NVDA real por la persona usuaria (diciembre de 2026). Queda pendiente con JAWS, en español e inglés, la misma lista:
+
+- Ctrl+Shift+T con `exp(x)`: debe anunciarse el título «Polinomio de Taylor» y el campo «Orden del polinomio» con «3» seleccionado; Mayús+Tab lee Variable y Función con lo escrito.
+- Ctrl+D con `x*y^2`: foco en «Variable» con «x» seleccionado; escribir `y` y Enter calcula.
+- Ctrl+L con `sin(x)/x`: foco en «Valor de tendencia»; elegir Izquierda o Derecha en «Dirección».
+- Ctrl+G con una sola ecuación: el diálogo de sistemas con la primera ecuación escrita y el foco en «Ecuación 2».
+- Escape en cualquiera de ellos: se cierra sin calcular y el foco vuelve a la entrada, con su texto intacto. Tras un error del motor, el formulario vuelve con los datos escritos.
+- Simplificar, Factorizar, Resolver y Derivar con una sola variable siguen calculando sin abrir nada; con la entrada vacía se abre el formulario vacío.
+
+Las pruebas automáticas (`tests/test_flujo_unico_guiado.py`) usan diálogos wx reales y la ventana principal real; no certifican los anuncios de los lectores de pantalla.

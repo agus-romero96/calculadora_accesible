@@ -54,7 +54,8 @@ class Operacion:
     clave: str                    # código estable: se guarda en el historial y en los JSON exportados
     nombre: str                   # nombre del resultado (N_; se traduce con tr al mostrarlo)
     metodo: str                   # método de CoreMatematico que la calcula (en el proceso de cálculo)
-    datos: str                    # qué pide la interfaz antes de calcular (main.CalculadoraAccesible.PEDIR_DATOS)
+    datos: str                    # qué datos necesita: decide si se calcula directo o se abre su formulario
+                                  # (main.CalculadoraAccesible.calculo_directo; interfaz/formularios_guiados.py)
     descripcion: str              # para "Calculando {descripcion}..." (N_; admite los marcadores de los datos)
     menu: Optional[str] = None    # menú donde aparece (main.MENUS); None: sin opción propia
     etiqueta: str = ""            # texto de la opción de menú (N_)
@@ -62,9 +63,9 @@ class Operacion:
     separador_antes: bool = False
     # Submenú con una opción por variante (código -> nombre N_); el código es el último argumento del método
     variantes: Dict[str, str] = field(default_factory=dict)
-    # Solo para los datos que piden la variable ("expresion_variable", "variable_limites", "variable_punto",
-    # "variable_orden_punto", "variable_orden" y "variable_tendencia"): verbo de "¿Respecto a cuál desea {operacion}?" y si,
-    # sin variables en la expresión (una constante), hay que pedirla (integrar 5 necesita la variable)
+    # Solo para los datos que llevan variable ("expresion_variable", "variable_limites", "variable_punto",
+    # "variable_orden_punto", "variable_orden" y "variable_tendencia"): verbo de la operación y si,
+    # sin variables en la expresión (una constante), hay que pedirla en el formulario (integrar 5 necesita la variable)
     verbo: str = ""
     variable_obligatoria: bool = False
 

@@ -580,48 +580,11 @@ class CalculadoraAccesible(wx.Frame):
         else:
             al_finalizar(resultado)
 
-    def _resolver_ambiguedad_variable(self, txt, op):
-        """
-        Analiza variables y pregunta al usuario si hay más de una.
-        Retorna: La variable elegida (str) o None si el usuario canceló.
-        """
-        vars_detectadas = self.core.DetectarVariables(txt)
-
-        # Caso 1: Multivariable (x, y) -> Preguntar
-        if len(vars_detectadas) > 1:
-            dlg = wx.SingleChoiceDialog(
-                self,
-                tr("La expresión tiene varias variables ({variables}).\n¿Respecto a cuál desea {operacion}?",
-                   variables=", ".join(vars_detectadas), operacion=tr(op.verbo)),
-                tr("Selección de Variable"),
-                vars_detectadas
-            )
-            try:
-                return dlg.GetStringSelection() if dlg.ShowModal() == wx.ID_OK else None
-            finally:
-                dlg.Destroy()
-
-        # Caso 2: Integrar constante (0 variables) -> Preguntar (vacío = cancelar)
-        if len(vars_detectadas) == 0 and op.variable_obligatoria:
-            return self._pedir_texto(
-                tr("Está integrando una constante.\n¿Cuál es la variable de integración? (ej: x, t)"),
-                tr("Variable Requerida")) or None
-
-        # Caso 3: Una sola variable o constante en derivada -> Dejar pasar (el motor manejará defaults)
-        return None
-
     # --- HANDLERS ---
-    # Patrón: 1) pedir datos con diálogos (hilo de UI)  2) _ejecutar(cálculo)
-
-    def _pedir_texto(self, mensaje, titulo, valor=""):
-        """Diálogo de texto. Devuelve el texto (sin espacios extremos) o None si se cancela."""
-        dlg = wx.TextEntryDialog(self, mensaje, titulo, valor)
-        try:
-            if dlg.ShowModal() != wx.ID_OK:
-                return None
-            return dlg.GetValue().strip()
-        finally:
-            dlg.Destroy()
+    # Menús y atajos de las operaciones: si no falta ningún dato se calcula directamente
+    # (_calcular); si falta alguno, se abre el formulario guiado de esa operación con la
+    # entrada precargada (interfaz_guiada.abrir_formulario). Ya no hay diálogos sueltos
+    # encadenados (variable, orden, punto...): todos los datos se piden en un formulario.
 
     def on_calculo_guiado(self, event):
         if self._calculo_actual is not None:
@@ -643,37 +606,66 @@ class CalculadoraAccesible(wx.Frame):
         self._calcular(OPERACION[clave], txt)
 
     def on_operacion(self, clave, variante=None):
-        """Opción de menú de una operación del registro (variante: opción de su submenú)."""
-        txt = self.obtener_texto()
-        if txt:
-            self._calcular(OPERACION[clave], txt, variante)
+        """
+        Opción de menú o atajo de una operación del registro (variante: opción de su submenú).
+        Con la entrada lista y sin datos que pedir, calcula directamente; si no, abre su
+        formulario guiado con la entrada en el primer campo (vacía: el formulario vacío).
+        """
+        if self._calculo_actual is not None:
+            self._avisar_ocupado()
+            return
+        op = OPERACION[clave]
+        txt = self.input_text.GetValue().strip()
+        variables = ()
+        if txt and op.datos not in self.DATOS_SIN_VARIABLE:
+            if not self._sintaxis_valida(txt):
+                return
+            variables = tuple(self.core.DetectarVariables(txt))
+        if self.calculo_directo(op, txt, variables):
+            self._calcular(op, txt, variante)
+        else:
+            interfaz_guiada.abrir_formulario(self, clave, txt, variables, variante)
+
+    # Operacion.datos que no llevan variable: la expresión tal cual o una ecuación por línea
+    DATOS_SIN_VARIABLE = ("expresion", "lineas")
+
+    @staticmethod
+    def calculo_directo(op, txt, variables) -> bool:
+        """
+        True si la operación se calcula sin abrir su formulario: hay entrada y no falta
+        ningún dato. Expresión: siempre. Sistemas: con 2 ecuaciones o más (una por línea).
+        Con variable (derivar, integrar, extremos): si es inequívoca (una sola; ninguna,
+        salvo al integrar una constante). Las que piden más datos (orden, punto, tendencia,
+        límites) siempre abren su formulario.
+        """
+        if not txt:
+            return False
+        if op.datos == "expresion":
+            return True
+        if op.datos == "lineas":
+            return sum(1 for linea in txt.splitlines() if linea.strip()) >= 2
+        if op.datos == "expresion_variable":
+            return len(variables) == 1 or (not variables and not op.variable_obligatoria)
+        return False
 
     def _calcular(self, op, txt, variante=None):
-        """Pide los datos de la operación (según op.datos) y la ejecuta en el proceso de cálculo."""
-        datos = self.PEDIR_DATOS[op.datos](self, txt, op)
-        if datos is None:
-            return  # el usuario canceló un diálogo (o el dato no era válido)
-        args, valores = datos
+        """Calcula sin pedir más datos (Ctrl+Enter y los casos de calculo_directo)."""
+        if op.datos == "lineas":
+            args = (txt.split("\n"),)
+        elif op.datos == "expresion_variable":
+            args = (txt, None)  # el motor usa la única variable (o x si no hay ninguna)
+        else:
+            args = (txt,)
+        valores = {}
         if variante is not None:
             args = args + (variante,)
-            valores = {**valores, "metodo": tr(op.variantes[variante]).lower()}
+            valores["metodo"] = tr(op.variantes[variante]).lower()
         self._ejecutar(op.metodo, args, tr(op.descripcion, **valores))
-
-    # --- DATOS QUE PIDE CADA OPERACIÓN ---
-    # Cada función recibe el texto de entrada y la operación, y devuelve (argumentos del
-    # método, valores de los {marcadores} de la descripción), o None si el usuario canceló.
-
-    def _datos_expresion(self, txt, op):
-        return (txt,), {}
-
-    def _datos_lineas(self, txt, op):
-        return (txt.split('\n'),), {}
 
     def _sintaxis_valida(self, txt) -> bool:
         """
-        Comprueba la expresión antes de pedir más datos: con un error de sintaxis (sin(x sin
-        cerrar) no se detectan variables, y antes se pedía "la variable de integración" o
-        tres datos seguidos antes de avisar. Si falla, lo dice y devuelve el foco a la entrada.
+        Comprueba la expresión antes de abrir el formulario: con un error de sintaxis (sin(x
+        sin cerrar) no se detectan variables. Si falla, lo dice y devuelve el foco a la entrada.
         """
         try:
             self.parser.parsear(txt)
@@ -683,110 +675,6 @@ class CalculadoraAccesible(wx.Frame):
             self.input_text.SetFocus()
             return False
         return True
-
-    def _datos_expresion_variable(self, txt, op):
-        if not self._sintaxis_valida(txt):
-            return None
-        # Pregunta preventiva si hay varias variables (o ninguna, si la variable es obligatoria)
-        var_elegida = self._resolver_ambiguedad_variable(txt, op)
-
-        # Si había que elegir y no eligió ninguna, el usuario canceló.
-        # Si no había ambigüedad, var_elegida es None y el motor infiere la variable.
-        vars_detectadas = self.core.DetectarVariables(txt)
-        hay_que_elegir = len(vars_detectadas) > 1 or (not vars_detectadas and op.variable_obligatoria)
-        if hay_que_elegir and var_elegida is None:
-            return None
-        return (txt, var_elegida), {}
-
-    def _datos_variable_limites(self, txt, op):
-        # La variable como al integrar (se pregunta si hay varias o es una constante)
-        datos = self._datos_expresion_variable(txt, op)
-        if datos is None: return None
-        (_, var), _ = datos
-
-        inferior = self._pedir_texto(tr("Límite inferior (ej: 0, -1, pi, -oo):"), tr("Integral definida"))
-        if inferior is None: return None
-        superior = self._pedir_texto(tr("Límite superior (ej: 1, pi/2, oo):"), tr("Integral definida"))
-        if superior is None: return None
-        return (txt, var, inferior, superior), {}
-
-    def _datos_variable_punto(self, txt, op):
-        # La variable como al derivar (se pregunta si hay varias); después, el punto x0
-        datos = self._datos_expresion_variable(txt, op)
-        if datos is None: return None
-        (_, var), _ = datos
-
-        punto = self._pedir_texto(tr("Punto x0 donde se traza la tangente (ej: 1, -2, pi/4):"),
-                                  tr("Recta tangente y normal"))
-        if punto is None: return None
-        return (txt, var, punto), {}
-
-    def _datos_variable_orden_punto(self, txt, op):
-        # La variable como al derivar (se pregunta si hay varias); después, el orden y el punto x0
-        datos = self._datos_expresion_variable(txt, op)
-        if datos is None: return None
-        (_, var), _ = datos
-
-        orden_txt = self._pedir_texto(tr("Orden del polinomio (número entero, ej: 3):"), tr("Polinomio de Taylor"))
-        if orden_txt is None: return None
-        try:
-            orden = int(orden_txt)
-        except ValueError:
-            wx.MessageBox(tr("El orden debe ser un número entero."), tr("Error"), wx.OK | wx.ICON_ERROR)
-            return None
-        punto = self._pedir_texto(tr("Punto x0 alrededor del que se desarrolla (ej: 0, 1, pi):"),
-                                  tr("Polinomio de Taylor"), "0")
-        if punto is None: return None
-        return (txt, var, orden, punto), {"orden": orden}
-
-    def _variable_detectada(self, txt, op):
-        """
-        Variable como al derivar: se pregunta solo si hay varias. Con una sola se usa esa
-        (y queda en el resultado); sin ninguna, None (el motor usa x). None, None: cancelado.
-        """
-        datos = self._datos_expresion_variable(txt, op)
-        if datos is None:
-            return None, None
-        (_, var), _ = datos
-        if var is None:
-            detectadas = self.core.DetectarVariables(txt)
-            var = detectadas[0] if len(detectadas) == 1 else None
-        return True, var
-
-    def _datos_variable_orden(self, txt, op):
-        seguir, var = self._variable_detectada(txt, op)
-        if seguir is None: return None
-
-        orden_txt = self._pedir_texto(tr("Orden (número entero mayor o igual que 1):"), tr("Derivada N"))
-        if orden_txt is None: return None
-        try:
-            orden = int(orden_txt)
-        except ValueError:
-            wx.MessageBox(tr("El orden debe ser un número entero."), tr("Error"), wx.OK | wx.ICON_ERROR)
-            return None
-        return (txt, var, orden), {"orden": orden}
-
-    def _datos_variable_tendencia(self, txt, op):
-        seguir, var = self._variable_detectada(txt, op)
-        if seguir is None: return None
-
-        tendencia = self._pedir_texto(
-            tr("Tendencia (ej: 0, 2, oo, -oo; para un límite lateral agregue + o -, ej: 0+):"),
-            tr("Límite"))
-        if tendencia is None: return None
-        return (txt, var, tendencia), {}
-
-    # Operacion.datos -> función que pide esos datos
-    PEDIR_DATOS = {
-        "expresion": _datos_expresion,
-        "lineas": _datos_lineas,
-        "expresion_variable": _datos_expresion_variable,
-        "variable_limites": _datos_variable_limites,
-        "variable_punto": _datos_variable_punto,
-        "variable_orden_punto": _datos_variable_orden_punto,
-        "variable_orden": _datos_variable_orden,
-        "variable_tendencia": _datos_variable_tendencia,
-    }
 
     def on_limpiar(self, event):
         self.input_text.Clear()

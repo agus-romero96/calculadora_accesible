@@ -10,7 +10,7 @@ from nucleo.puente import OPERACION, Operacion
 from interfaz.dialogos_constructores import insertar_constructor
 from interfaz.herramientas_matematicas import instalar_menu, boton_catalogo
 from interfaz.formularios_guiados import (CATEGORIAS_OPERACIONES, FORMULARIOS, OPCIONES, CampoObligatorio,
-                                         construir_argumentos, formularios_por_categoria)
+                                         construir_argumentos, formularios_por_categoria, precarga)
 from interfaz.dialogos_guiados_avanzados import DialogoEDO, DialogoMatriz, DialogoSistema
 
 
@@ -74,10 +74,13 @@ class DialogoCalculo(wx.Dialog):
         self.SetSizerAndFit(sizer)
         self.CentreOnParent()
         if valores is not None:
+            # Completos al recuperar un envío; parciales al abrirlo desde un menú (precarga)
             for nombre, campo in self.campos.items():
-                campo.SetValue(valores[nombre])
+                if nombre in valores:
+                    campo.SetValue(valores[nombre])
             for nombre, selector in self.selectores.items():
-                selector.SetSelection(valores[nombre])
+                if nombre in valores:
+                    selector.SetSelection(valores[nombre])
         self.campos["expresion"].SetFocus()
 
     @property
@@ -277,16 +280,31 @@ def descripcion_progreso(operacion, argumentos):
         return tr(operacion.nombre)
 
 
-def solicitar_calculo(parent, anterior=None):
-    """Al recuperar un envío, restaura su formulario sin repetir la selección de operación."""
-    if anterior is None:
-        clave = elegir_operacion(parent)
-        if clave is None:
-            return None
-        dialogo = crear_dialogo(parent, clave)
-    else:
+def enfocar(dialogo, campo):
+    """Pone el foco en un campo de texto del formulario y selecciona lo escrito (se reemplaza al teclear)."""
+    control = dialogo.campos.get(campo) if campo else None
+    if control is None:
+        return
+    control.SetFocus()
+    control.SelectAll()
+
+
+def solicitar_calculo(parent, anterior=None, clave=None, valores=None, foco=None):
+    """
+    Datos de un cálculo guiado: con el selector de operación (sin argumentos), con el
+    formulario de `clave` ya elegido (menús y atajos: `valores` precargados y el campo
+    `foco`), o restaurando un envío anterior sin repetir la selección.
+    """
+    if anterior is not None:
         clave = anterior.operacion.clave
         dialogo = crear_dialogo(parent, clave, anterior.valores)
+    else:
+        if clave is None:
+            clave = elegir_operacion(parent)
+            if clave is None:
+                return None
+        dialogo = crear_dialogo(parent, clave, valores or None)
+        enfocar(dialogo, foco)
     try:
         if dialogo.ShowModal() == wx.ID_OK:
             return SolicitudGuiada(FORMULARIOS[clave].operacion, dialogo.argumentos, dialogo.obtener_valores())
@@ -295,11 +313,16 @@ def solicitar_calculo(parent, anterior=None):
         dialogo.Destroy()
 
 
-def iniciar_calculo_guiado(parent, anterior=None):
-    """Controla la recuperación en el hilo de wx; solo Calcular inicia otro envío."""
+def iniciar_calculo_guiado(parent, anterior=None, clave=None, valores=None, foco_inicial=None):
+    """
+    Controla la recuperación en el hilo de wx; solo Calcular inicia otro envío.
+    Sin clave empieza por el selector de operación; con clave (menús y atajos) abre
+    directamente ese formulario con los valores precargados. Al cerrarlo, el foco
+    vuelve al control que lo tenía (la entrada, normalmente).
+    """
     foco = wx.Window.FindFocus()
     try:
-        solicitud = solicitar_calculo(parent, anterior)
+        solicitud = solicitar_calculo(parent, anterior, clave, valores, foco_inicial)
     finally:
         (foco or parent.input_text).SetFocus()
     if solicitud is None:
@@ -314,3 +337,13 @@ def iniciar_calculo_guiado(parent, anterior=None):
 
     op, args = solicitud
     parent._ejecutar(op.metodo, args, descripcion_progreso(op, args), al_finalizar=terminado)
+
+
+def abrir_formulario(parent, clave, texto="", variables=(), variante=None):
+    """
+    Menús y atajos de las operaciones: abre el formulario guiado de `clave` (o su diálogo
+    de EDO, sistema o matriz) con la entrada principal precargada (precarga()), y sigue
+    el flujo guiado de siempre: cálculo en el proceso aparte y recuperación tras un error.
+    """
+    valores, foco = precarga(clave, texto, variables, variante)
+    iniciar_calculo_guiado(parent, clave=clave, valores=valores, foco_inicial=foco)

@@ -198,6 +198,62 @@ def formularios_por_categoria(categoria):
     return tuple(f for f in _FORMULARIOS if f.categoria == categoria)
 
 
+def precarga(clave, texto, variables=(), variante=None):
+    """
+    Formulario abierto desde un menú o un atajo (no desde el selector guiado): valores
+    iniciales a partir del texto de la entrada principal y campo que recibe el foco.
+
+    Devuelve (valores, foco): valores es un diccionario parcial con el formato de
+    obtener_valores() (textos literales e índices de las listas); foco es la clave del
+    campo de texto que debe enfocarse, o None para el foco de siempre (el primer campo).
+
+    - Formularios estándar: la entrada va en el primer campo («Función», «Expresión»...).
+      Si se detectó una sola variable, se escribe en «Variable». El foco va a «Variable»
+      si hay que elegirla (varias variables, o ninguna); si no, al primer dato que falta
+      (punto, tendencia, límites, orden).
+    - Ecuación diferencial: la entrada va en «Ecuación diferencial».
+    - Sistemas: una ecuación por línea (Gauss-Jordan ajusta la cantidad, de 2 a 6) y el
+      método del submenú; el foco va a la primera ecuación vacía.
+    - Matrices: las celdas no se deducen del texto (con texto se calcula directamente).
+
+    variables: las detectadas en el texto; variante: método elegido en un submenú.
+    """
+    formulario = FORMULARIOS[clave]
+    texto = texto.strip()
+    valores, foco = {}, None
+    if formulario.dialogo == "estandar":
+        if not texto:
+            return valores, foco
+        valores["expresion"] = texto
+        textos = [c.clave for c in formulario.campos if not c.opciones]
+        faltan = [c for c in textos if c not in ("expresion", "variable")]
+        if "variable" in textos:
+            if len(variables) == 1:
+                valores["variable"] = variables[0]
+            if len(variables) != 1 or not faltan:
+                foco = "variable"
+        if foco is None and faltan:
+            foco = faltan[0]
+    elif formulario.dialogo == "edo":
+        if texto:
+            valores["ecuacion"] = texto
+    elif formulario.dialogo == "sistema":
+        lineas = [linea.strip() for linea in texto.splitlines() if linea.strip()]
+        if clave == "gauss":
+            cantidad = min(max(len(lineas), CANTIDAD_ECUACIONES_INICIAL), max(CANTIDADES_ECUACIONES))
+            if lineas:
+                valores["cantidad"] = CANTIDADES_ECUACIONES.index(cantidad)
+        else:
+            cantidad = 2
+            if variante in METODOS_SISTEMA:
+                valores["metodo"] = list(METODOS_SISTEMA).index(variante)
+        for numero, linea in enumerate(lineas[:cantidad], 1):
+            valores[f"ecuacion_{numero}"] = linea
+        if 0 < len(lineas) < cantidad:
+            foco = f"ecuacion_{len(lineas) + 1}"
+    return valores, foco
+
+
 class CampoObligatorio(ValueError):
     def __init__(self, campo, mensaje):
         super().__init__(mensaje)
@@ -244,7 +300,7 @@ def construir_argumentos(clave, expresion, variable="x", tendencia="", direccion
 
 # --- Argumentos de los diálogos de la Entrega D ---
 # Devuelven (argumentos del método, valores para la descripción del progreso), como
-# los datos de la ventana principal (main.PEDIR_DATOS).
+# los datos directos de la ventana principal (main.CalculadoraAccesible._calcular).
 
 def _partes(texto):
     """Trozos separados por comas, punto y coma o saltos de línea fuera de paréntesis."""
