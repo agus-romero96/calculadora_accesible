@@ -77,10 +77,12 @@ def test_menu_y_descripcion(op):
 
 
 def test_datos_y_menus_existen_en_la_interfaz():
+    """Cada operación tiene su formulario guiado (los menús y atajos lo abren si falta un dato)."""
     wx = pytest.importorskip("wx")  # noqa: F841
     import main
+    from interfaz.formularios_guiados import FORMULARIOS
     for op in REGISTRO:
-        assert op.datos in main.CalculadoraAccesible.PEDIR_DATOS, op.clave
+        assert op.clave in FORMULARIOS, op.clave
         assert op.menu is None or op.menu in main.CalculadoraAccesible.MENUS, op.clave
 
 

@@ -121,7 +121,7 @@ def test_error_del_motor_sin_metadatos_recupera_su_envio_sin_recalcular(monkeypa
         presentar_resultado=lambda resultado: pytest.fail('No debe presentar el fallo como resultado'),
         _ejecutar=lambda *args, **kw: callbacks.append(kw['al_finalizar']))
 
-    def solicitar(parent, anterior):
+    def solicitar(parent, anterior, *formulario):  # formulario: clave, valores y foco (menús)
         solicitudes.append(anterior)
         return solicitud if anterior is None else None  # Cancelación del formulario recuperado.
 

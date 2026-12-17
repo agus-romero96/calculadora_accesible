@@ -111,7 +111,7 @@ def test_envio_asincrono_y_foco(monkeypatch, cancelar):
     falso = SimpleNamespace(_calculo_actual=None, _ejecutar=lambda *a, **kw: llamadas.append((a, kw)), input_text=foco)
     solicitud = None if cancelar else gui.SolicitudGuiada(OPERACION['derivar'], ('t^2', 't'),
                                                         {'expresion': 't^2', 'variable': 't'})
-    monkeypatch.setattr(gui, 'solicitar_calculo', lambda padre, anterior=None: solicitud)
+    monkeypatch.setattr(gui, 'solicitar_calculo', lambda padre, anterior=None, *formulario: solicitud)
     monkeypatch.setattr(wx.Window, 'FindFocus', lambda: foco)
     entorno = handlers('on_calculo_guiado', wx=SimpleNamespace(Window=SimpleNamespace(FindFocus=lambda: foco)),
         interfaz_guiada=gui, tr=lambda s: s)

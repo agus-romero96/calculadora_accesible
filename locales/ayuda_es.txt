@@ -11,6 +11,12 @@ MANUAL DE USUARIO: CALCULADORA CIENTÍFICA ACCESIBLE
    Paso A: Escriba su fórmula (ej: 2+2) en la entrada.
    Paso B: Elija qué hacer (Calcular, Derivar, Integrar).
            Puede usar el menú o los atajos de teclado.
+           Si la operación no necesita más datos, se calcula al
+           momento. Si necesita alguno (variable, orden, punto,
+           tendencia, límites...), se abre su formulario con lo
+           que escribió ya en el primer campo y el foco en el
+           dato que falta. Con la entrada vacía, el formulario
+           se abre vacío.
    Paso C: El foco saltará automáticamente al cuadro de Resultados
            para leerle el resultado paso a paso.
    Paso D: Pulse Escape (o F6) para volver a la entrada y escribir
@@ -224,10 +230,11 @@ MANUAL DE USUARIO: CALCULADORA CIENTÍFICA ACCESIBLE
      primer orden.
      Los demás tipos los resuelve SymPy, sin pasos, con una nota.
    - Límite: Escriba 'sin(x)/x'. Pulse Ctrl+L.
-     Tendencia: 0. La variable solo se pregunta si la expresión
-     tiene varias (igual en la Derivada de orden N, Ctrl+Mayús+D).
-     Para un límite lateral escriba la tendencia con + o -,
-     por ejemplo 0+ (por la derecha) o 0- (por la izquierda).
+     En el formulario, Valor de tendencia: 0. La variable ya viene
+     escrita si la expresión tiene una sola (igual en la Derivada
+     de orden N, Ctrl+Mayús+D).
+     Para un límite lateral elija Izquierda o Derecha en la lista
+     Dirección (la tendencia se escribe sin + ni -).
      Para infinito escriba oo, o -oo para menos infinito.
      El paso a paso empieza siempre sustituyendo y diciendo qué
      forma sale (0/0, infinito entre infinito...); después cada
@@ -269,13 +276,14 @@ MANUAL DE USUARIO: CALCULADORA CIENTÍFICA ACCESIBLE
      comprueba la solución en las ecuaciones originales.
 
 6. SOLUCIÓN DE PROBLEMAS
-   - ¿Le pregunta por variables? Si escribe 'x + y', el sistema
-     le preguntará con cuál desea trabajar. Use las flechas
-     para elegir en el diálogo y pulse Enter.
+   - ¿Se abrió un formulario al pulsar un atajo? Falta algún dato.
+     Si escribe 'x*y' y pulsa Ctrl+D, el formulario se abre con el
+     foco en Variable (seleccionada): escriba la variable (x o y) y
+     pulse Enter. Escape lo cierra sin calcular y vuelve a la entrada.
    - ¿Error de Sintaxis? Verifique que cerró todos los paréntesis
      y que usó '*' entre una variable y una función. En Derivar,
      Integrar, Límite y las demás operaciones que piden datos, el
-     error se avisa antes de abrir esos diálogos.
+     error se avisa antes de abrir el formulario.
    - ¿Dice que hay un cálculo en curso? Espere a que termine,
      o pulse Cancelar en el diálogo 'Calculando'.
 
@@ -377,6 +385,10 @@ MANUAL DE USUARIO: CALCULADORA CIENTÍFICA ACCESIBLE
    (Escape) sale sin calcular. Si falta un dato, se avisa y el foco
    va a ese campo. Si el cálculo da error, el formulario vuelve a
    abrirse con todo lo que escribió, para corregirlo.
+   Los menús y atajos de las operaciones (Ctrl+L, Ctrl+T,
+   Ctrl+Mayús+T, Ctrl+Mayús+I, Ctrl+Mayús+D...) abren este mismo
+   formulario sin pasar por la elección de operación, con lo que
+   haya en la entrada ya escrito en el primer campo.
    'Insertar expresión...' inserta una función o estructura en el
    último campo matemático en el que estuvo; en cualquiera de ellos
    también sirve el menú contextual (Mayús + F10 o tecla Aplicaciones).

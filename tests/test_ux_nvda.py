@@ -300,55 +300,86 @@ def test_edo_en_varias_lineas(core):
     assert sistema.texto.splitlines()[0] == "RESULTADO: x = cos(t); y = -sin(t)"
 
 
-def ventana_falsa(core, respuestas, elegir=None):
-    """Lo que usan los diálogos de datos de la ventana principal, con respuestas preparadas."""
-    falso = SimpleNamespace(core=core, parser=ParserMatematico(), pedidos=[], focos=[])
-    falso.input_text = SimpleNamespace(SetFocus=lambda: falso.focos.append("entrada"))
-
-    def pedir(mensaje, titulo, valor=""):
-        falso.pedidos.append(mensaje)
-        return respuestas.pop(0)
-
-    falso._pedir_texto = pedir
-    for nombre in ("_sintaxis_valida", "_datos_expresion_variable", "_variable_detectada",
-                   "_resolver_ambiguedad_variable"):
+def ventana_falsa(core, monkeypatch, texto, ocupada=False):
+    """Lo que usa on_operacion de la ventana principal: calcula o abre el formulario (registrados)."""
+    falso = SimpleNamespace(core=core, parser=ParserMatematico(), calculos=[], formularios=[], focos=[],
+                            avisos=[], DATOS_SIN_VARIABLE=C.DATOS_SIN_VARIABLE, calculo_directo=C.calculo_directo,
+                            _calculo_actual=object() if ocupada else None)
+    falso.input_text = SimpleNamespace(GetValue=lambda: texto, SetFocus=lambda: falso.focos.append("entrada"))
+    falso._ejecutar = lambda metodo, args, descripcion: falso.calculos.append((metodo, args, descripcion))
+    falso._avisar_ocupado = lambda: falso.avisos.append("ocupada")
+    for nombre in ("on_operacion", "_calcular", "_sintaxis_valida"):
         setattr(falso, nombre, types.MethodType(getattr(C, nombre), falso))
-    if elegir is not None:
-        falso._resolver_ambiguedad_variable = elegir
+    monkeypatch.setattr(gui, "abrir_formulario",
+                        lambda padre, clave, txt, variables, variante: falso.formularios.append(
+                            (clave, txt, variables, variante)))
     return falso
 
 
-def datos(falso, clave, txt):
-    op = OPERACION[clave]
-    return C.PEDIR_DATOS[op.datos](falso, txt, op)
-
-
-def test_limite_con_una_variable_solo_pide_la_tendencia(core):
-    falso = ventana_falsa(core, ["0"])
-    assert datos(falso, "limite", "sin(t)/t") == (("sin(t)/t", "t", "0"), {})
-    assert len(falso.pedidos) == 1 and "Tendencia" in falso.pedidos[0]
-
-
-def test_derivada_n_con_una_variable_solo_pide_el_orden(core):
-    falso = ventana_falsa(core, ["3"])
-    assert datos(falso, "derivada_n", "x^5") == (("x^5", "x", 3), {"orden": 3})
-    assert len(falso.pedidos) == 1 and "Orden" in falso.pedidos[0]
-
-
-@pytest.mark.parametrize("clave,respuestas,esperado", [
-    ("limite", ["0"], ("x*y", "y", "0")),
-    ("derivada_n", ["2"], ("x*y", "y", 2)),
+@pytest.mark.parametrize("clave,texto,esperado", [
+    ("simplificar", "x + x", ("simplificar", ("x + x",), "la simplificación")),
+    ("factorizar", "x^2-9", ("factorizar", ("x^2-9",), "la factorización")),
+    ("ecuacion", "2*x = 4", ("ecuacion", ("2*x = 4",), "la ecuación")),
+    ("implicita", "x^2 + y^2 = 25", ("derivada_implicita", ("x^2 + y^2 = 25",), "la derivada implícita")),
+    ("edo", "y' = y", ("ecuacion_diferencial", ("y' = y",), "la ecuación diferencial")),
+    ("inversa", "1 2\n3 4", ("inversa", ("1 2\n3 4",), "la matriz inversa")),
+    ("gauss", "x + y = 2\nx - y = 0", ("sistema_gauss", (["x + y = 2", "x - y = 0"],), "el sistema por Gauss-Jordan")),
+    # Con variable inequívoca no se pregunta nada: el motor usa la única
+    ("derivar", "t^3", ("derivar", ("t^3", None), "la derivada")),
+    ("extremos", "x^3 - 3*x", ("extremos", ("x^3 - 3*x", None), "el estudio de extremos")),
+    ("integrar", "sin(x)", ("integrar", ("sin(x)", None), "la integral")),
 ])
-def test_con_varias_variables_se_pregunta(core, clave, respuestas, esperado):
-    preguntas = []
-    falso = ventana_falsa(core, respuestas, elegir=lambda txt, op: preguntas.append(op.verbo) or "y")
-    assert datos(falso, clave, "x*y")[0] == esperado
-    assert preguntas == [OPERACION[clave].verbo] and preguntas[0]
+def test_sin_datos_que_pedir_se_calcula_directamente(core, monkeypatch, clave, texto, esperado):
+    falso = ventana_falsa(core, monkeypatch, texto)
+    falso.on_operacion(clave)
+    assert falso.calculos == [esperado] and falso.formularios == []
 
 
-def test_cancelar_la_eleccion_de_variable_no_calcula(core):
-    falso = ventana_falsa(core, [], elegir=lambda txt, op: None)
-    assert datos(falso, "limite", "x*y") is None
+def test_sistema_clasico_directo_con_su_metodo(core, monkeypatch):
+    falso = ventana_falsa(core, monkeypatch, "x + y = 10\nx - y = 2")
+    falso.on_operacion("sistema_clasico", "igualacion")
+    assert falso.calculos == [("sistema_clasico", (["x + y = 10", "x - y = 2"], "igualacion"),
+                               "el sistema por igualación")]
+
+
+@pytest.mark.parametrize("clave,texto,variables", [
+    # Faltan datos: orden, punto, tendencia, límites
+    ("limite", "sin(t)/t", ("t",)),
+    ("derivada_n", "x^5", ("x",)),
+    ("tangente", "x^3 - 2*x", ("x",)),
+    ("taylor", "exp(x)", ("x",)),
+    ("integral_definida", "x^2", ("x",)),
+    # Variable ambigua, o una constante que integrar
+    ("derivar", "x*y", ("x", "y")),
+    ("integrar", "5", ()),
+    # Un sistema de una sola línea
+    ("gauss", "x + y = 2", ()),
+])
+def test_si_falta_un_dato_se_abre_su_formulario(core, monkeypatch, clave, texto, variables):
+    falso = ventana_falsa(core, monkeypatch, texto)
+    falso.on_operacion(clave)
+    assert falso.calculos == []
+    assert falso.formularios == [(clave, texto, variables, None)]
+
+
+@pytest.mark.parametrize("clave", ["simplificar", "derivar", "taylor", "edo", "gauss", "inversa", "determinante"])
+def test_con_la_entrada_vacia_se_abre_el_formulario_sin_avisar(core, monkeypatch, clave):
+    """Antes: «El campo de entrada está vacío». Ahora el formulario se abre vacío."""
+    falso = ventana_falsa(core, monkeypatch, "   ")
+    falso.on_operacion(clave)
+    assert falso.calculos == [] and falso.formularios == [(clave, "", (), None)]
+
+
+def test_submenu_con_la_entrada_vacia_lleva_su_metodo(core, monkeypatch):
+    falso = ventana_falsa(core, monkeypatch, "")
+    falso.on_operacion("sistema_clasico", "sustitucion")
+    assert falso.formularios == [("sistema_clasico", "", (), "sustitucion")]
+
+
+def test_con_un_calculo_en_curso_avisa_y_no_abre_nada(core, monkeypatch):
+    falso = ventana_falsa(core, monkeypatch, "x^2", ocupada=True)
+    falso.on_operacion("taylor")
+    assert falso.avisos == ["ocupada"] and falso.calculos == [] and falso.formularios == []
 
 
 def test_limite_guarda_la_variable_detectada(core):
@@ -359,20 +390,23 @@ def test_limite_guarda_la_variable_detectada(core):
 
 @pytest.mark.parametrize("clave", ["integrar", "integral_definida", "derivar", "limite", "derivada_n",
                                    "tangente", "taylor", "extremos"])
-def test_error_de_sintaxis_antes_de_pedir_datos(core, monkeypatch, clave):
+def test_error_de_sintaxis_antes_de_abrir_el_formulario(core, monkeypatch, clave):
     mensajes = []
     monkeypatch.setattr(main.wx, "MessageBox", lambda mensaje, *a, **k: mensajes.append(mensaje))
-    falso = ventana_falsa(core, ["x", "0", "1"])
-    assert datos(falso, clave, "sin(x") is None
-    assert falso.pedidos == []  # no se abrió ningún diálogo de datos
+    falso = ventana_falsa(core, monkeypatch, "sin(x")
+    falso.on_operacion(clave)
+    assert falso.formularios == [] and falso.calculos == []  # no se abrió ningún formulario
     assert len(mensajes) == 1 and "sintaxis" in mensajes[0] and falso.focos == ["entrada"]
 
 
-def test_integrar_constante_con_variable_vacia_cancela(core):
-    falso = ventana_falsa(core, [""])
-    assert datos(falso, "integrar", "5") is None
-    falso = ventana_falsa(core, ["t"])
-    assert datos(falso, "integrar", "5") == (("5", "t"), {})
+def test_main_ya_no_tiene_dialogos_sueltos():
+    """La variable, el orden, el punto... se piden en el formulario, no en diálogos encadenados."""
+    for nombre in ("_pedir_texto", "_resolver_ambiguedad_variable", "PEDIR_DATOS", "_datos_variable_orden_punto",
+                   "_datos_variable_tendencia", "_datos_variable_limites", "_datos_variable_punto",
+                   "_datos_variable_orden", "_variable_detectada"):
+        assert not hasattr(C, nombre), nombre
+    fuente = open(main.__file__, encoding="utf-8").read()
+    assert "SingleChoiceDialog" not in fuente and "TextEntryDialog" not in fuente
 
 
 # ---------------- 6. Ayuda de las herramientas de la interfaz guiada ----------------

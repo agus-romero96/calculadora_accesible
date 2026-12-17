@@ -11,6 +11,12 @@ USER MANUAL: ACCESSIBLE SCIENTIFIC CALCULATOR
    Step A: Type your formula (e.g. 2+2) in the input box.
    Step B: Choose what to do (Calculate, Differentiate, Integrate).
            You can use the menu or the keyboard shortcuts.
+           If the operation needs no more data, it is calculated
+           at once. If it needs some (variable, order, point,
+           approach value, limits...), its form opens with what
+           you typed already in the first field and the focus on
+           the missing value. With an empty input, the form opens
+           empty.
    Step C: Focus moves automatically to the Results box
            so the result is read to you step by step.
    Step D: Press Escape (or F6) to go back to the input and type
@@ -227,11 +233,11 @@ USER MANUAL: ACCESSIBLE SCIENTIFIC CALCULATOR
      ("y*y'' = y'^2"): with p = y' it goes down to first order. Other types are solved by SymPy,
      without steps, with a note.
    - Limit: Type 'sin(x)/x'. Press Ctrl+L.
-     Approaches: 0. The variable is only asked for when the
-     expression has several (the same in Nth derivative,
-     Ctrl+Shift+D).
-     For a one-sided limit, type the value followed by + or -,
-     for example 0+ (from the right) or 0- (from the left).
+     In the form, Approach value: 0. The variable is already
+     filled in when the expression has only one (the same in
+     Nth derivative, Ctrl+Shift+D).
+     For a one-sided limit choose Left or Right in the Direction
+     list (type the approach value without + or -).
      For infinity type oo, or -oo for minus infinity.
      The steps always start by substituting and saying which form
      appears (0/0, infinity over infinity...); then each
@@ -274,13 +280,15 @@ USER MANUAL: ACCESSIBLE SCIENTIFIC CALCULATOR
      solution is checked in the original equations.
 
 6. TROUBLESHOOTING
-   - Does it ask you for a variable? If you type 'x + y', the program
-     asks which one you want to work with. Use the arrow keys
-     to choose in the dialog and press Enter.
+   - Did a form open when you pressed a shortcut? Some value is
+     missing. If you type 'x*y' and press Ctrl+D, the form opens with
+     the focus on Variable (selected): type the variable (x or y) and
+     press Enter. Escape closes it without calculating and returns to
+     the input.
    - Syntax error? Check that you closed all parentheses
      and used '*' between a variable and a function. In
      Differentiate, Integrate, Limit and the other operations that
-     ask for data, the error is reported before those dialogs open.
+     ask for data, the error is reported before the form opens.
    - Does it say a calculation is in progress? Wait for it to finish,
      or press Cancel in the 'Calculating' dialog.
 
@@ -381,6 +389,10 @@ USER MANUAL: ACCESSIBLE SCIENTIFIC CALCULATOR
    leaves without calculating. If a value is missing, you are told
    and the focus goes to that field. If the calculation fails, the
    form opens again with everything you typed, so you can fix it.
+   The menus and shortcuts of the operations (Ctrl+L, Ctrl+T,
+   Ctrl+Shift+T, Ctrl+Shift+I, Ctrl+Shift+D...) open this same form
+   without choosing the operation first, with whatever is in the
+   input already in the first field.
    'Insert expression...' inserts a function or structure into the
    last math field you were in; in any of them the context menu
    (Shift + F10 or the Applications key) also works.

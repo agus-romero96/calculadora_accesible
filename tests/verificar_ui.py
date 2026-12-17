@@ -10,8 +10,9 @@ Comprueba: cálculos rápidos y lentos en el proceso de cálculo, el diálogo
 "Calculando", la cancelación (que detiene de verdad el proceso), errores
 inesperados del cálculo, los menús, copiar al portapapeles, exportar, el cambio
 de idioma, la ayuda (F1, en su propia ventana, que se cierra con Escape), los
-atajos de teclado Ctrl+N, F6 y Escape en Resultados, que cada operación del registro (puente.REGISTRO) pide
-sus datos y llama a su método, y que al cerrar la ventana termina el proceso de cálculo.
+atajos de teclado Ctrl+N, F6 y Escape en Resultados, que cada operación del
+registro (puente.REGISTRO) se calcula directamente o abre su formulario guiado
+precargado y llama a su método, y que al cerrar la ventana termina el proceso de cálculo.
 wx.MessageBox y el diálogo de guardar se sustituyen para que nada modal bloquee, y
 el cambio de idioma no se guarda (no altera la preferencia del usuario). El
 historial se guarda en una carpeta temporal, no en el del usuario.
@@ -184,12 +185,39 @@ def paso7():  # exportar (HTML = primer formato, JSON = último)
     paso8()
 
 
-def paso8():  # derivar con variable elegida
-    original = f._resolver_ambiguedad_variable
-    f._resolver_ambiguedad_variable = lambda t, o: "y"
+def en_formulario(cambios=None, visto=None):
+    """
+    Al abrirse el formulario guiado (modal) de una operación, anota lo que muestra en
+    visto, escribe cambios ({campo: texto}) y pulsa Calcular; con cambios=None, Cancelar.
+    """
+    visto = {} if visto is None else visto
+
+    def actuar():
+        dlg = next((v for v in wx.GetTopLevelWindows() if isinstance(v, wx.Dialog) and v.IsModal()), None)
+        visto["abierto"] = dlg is not None
+        if dlg is None:
+            return
+        visto["valores"] = dlg.obtener_valores()
+        visto["foco"] = next((c for c, control in dlg.campos.items() if control is wx.Window.FindFocus()), None)
+        for campo, valor in (cambios or {}).items():
+            dlg.campos[campo].SetValue(valor)
+        boton = wx.Window.FindWindowById(wx.ID_OK if cambios is not None else wx.ID_CANCEL, dlg)
+        evento = wx.CommandEvent(wx.wxEVT_BUTTON, boton.GetId())
+        evento.SetEventObject(boton)
+        boton.GetEventHandler().ProcessEvent(evento)
+        wx.CallLater(3000, lambda: dlg and dlg.IsModal() and dlg.EndModal(wx.ID_CANCEL))  # respaldo
+
+    wx.CallLater(200, actuar)
+    return visto
+
+
+def paso8():  # derivar con variable elegida: el atajo abre el formulario con la variable enfocada
     f.input_text.SetValue("x*y^2")
-    f.on_operacion("derivar")
-    f._resolver_ambiguedad_variable = original  # la derivada ya pidió la variable
+    visto = en_formulario({"variable": "y"})
+    f.on_operacion("derivar")  # modal: vuelve al pulsar Calcular
+    check("formulario: Ctrl+D con varias variables abre el formulario precargado",
+          visto.get("abierto") and visto.get("valores", {}).get("expresion") == "x*y^2")
+    check("formulario: foco en Variable", visto.get("foco") == "variable")
     cuando_libre(paso9)
 
 
@@ -334,56 +362,70 @@ def paso10():  # historial
     paso11()
 
 
-def paso11():  # cada operación del registro pide sus datos y llama a su método
+def paso11():  # cada operación del registro: calcula directo o abre su formulario precargado
     from nucleo.puente import REGISTRO
     sistema = "x + y = 10\nx - y = 2"
-    # clave: (entrada, respuestas a los diálogos, variante del submenú, (método, argumentos, descripción))
+    # clave: (entrada, cambios en el formulario (None: se calcula sin formulario), variante del
+    # submenú, (método, argumentos, descripción))
     casos = {
-        "evaluar": ("5x^3", [], None, ("evaluar", ("5x^3",), "la evaluación")),
-        "simplificar": ("5x^3", [], None, ("simplificar", ("5x^3",), "la simplificación")),
-        "factorizar": ("5x^3", [], None, ("factorizar", ("5x^3",), "la factorización")),
-        "derivar": ("5x^3", [], None, ("derivar", ("5x^3", None), "la derivada")),
-        # Una sola variable: no se pregunta (solo el orden), y se pasa la detectada
-        "derivada_n": ("5x^3", ["3"], None, ("derivada_enecima", ("5x^3", "x", 3), "la derivada de orden 3")),
-        # Integrar una constante: pide la variable
-        "integrar": ("5", ["t"], None, ("integrar", ("5", "t"), "la integral")),
-        "integral_definida": ("x^2", ["0", "oo"], None,
-                              ("integral_definida", ("x^2", None, "0", "oo"), "la integral definida")),
-        "limite": ("sin(x)/x", ["0"], None, ("limite", ("sin(x)/x", "x", "0"), "el límite")),
-        "tangente": ("x^3 - 2x", ["1"], None, ("recta_tangente", ("x^3 - 2x", None, "1"), "la recta tangente")),
-        "extremos": ("x^3 - 3x", [], None, ("extremos", ("x^3 - 3x", None), "el estudio de extremos")),
-        "implicita": ("x^2 + y^2 = 25", [], None,
+        "evaluar": ("5x^3", None, None, ("evaluar", ("5x^3",), "la evaluación")),
+        "simplificar": ("5x^3", None, None, ("simplificar", ("5x^3",), "la simplificación")),
+        "factorizar": ("5x^3", None, None, ("factorizar", ("5x^3",), "la factorización")),
+        # Una sola variable: se calcula sin preguntar
+        "derivar": ("5x^3", None, None, ("derivar", ("5x^3", None), "la derivada")),
+        # Falta el orden: formulario con la función y la variable detectada ya escritas
+        "derivada_n": ("5x^3", {"orden": "3"}, None,
+                       ("derivada_enecima", ("5x^3", "x", 3), "la derivada de orden 3")),
+        # Integrar una constante: el formulario pide la variable
+        "integrar": ("5", {"variable": "t"}, None, ("integrar", ("5", "t"), "la integral")),
+        "integral_definida": ("x^2", {"inferior": "0", "superior": "oo"}, None,
+                              ("integral_definida", ("x^2", "x", "0", "oo"), "la integral definida")),
+        "limite": ("sin(x)/x", {"tendencia": "0"}, None, ("limite", ("sin(x)/x", "x", "0"), "el límite")),
+        "tangente": ("x^3 - 2x", {"punto": "1"}, None,
+                     ("recta_tangente", ("x^3 - 2x", "x", "1"), "la recta tangente")),
+        "extremos": ("x^3 - 3x", None, None, ("extremos", ("x^3 - 3x", None), "el estudio de extremos")),
+        "implicita": ("x^2 + y^2 = 25", None, None,
                       ("derivada_implicita", ("x^2 + y^2 = 25",), "la derivada implícita")),
-        "edo": ("y' = 2*x*y", [], None,
+        "edo": ("y' = 2*x*y", None, None,
                 ("ecuacion_diferencial", ("y' = 2*x*y",), "la ecuación diferencial")),
-        "taylor": ("exp(x)", ["3", "0"], None,
-                   ("taylor", ("exp(x)", None, 3, "0"), "el polinomio de Taylor de orden 3")),
-        "ecuacion": ("x^2 - 4 <= 0", [], None, ("ecuacion", ("x^2 - 4 <= 0",), "la ecuación")),
-        "gauss": (sistema, [], None, ("sistema_gauss", (sistema.split("\n"),), "el sistema por Gauss-Jordan")),
-        "sistema_clasico": (sistema, [], "reduccion",
+        # Orden 3 y punto 0 ya vienen en el formulario
+        "taylor": ("exp(x)", {}, None,
+                   ("taylor", ("exp(x)", "x", 3, "0"), "el polinomio de Taylor de orden 3")),
+        "ecuacion": ("x^2 - 4 <= 0", None, None, ("ecuacion", ("x^2 - 4 <= 0",), "la ecuación")),
+        "gauss": (sistema, None, None, ("sistema_gauss", (sistema.split("\n"),), "el sistema por Gauss-Jordan")),
+        "sistema_clasico": (sistema, None, "reduccion",
                             ("sistema_clasico", (sistema.split("\n"), "reduccion"), "el sistema por reducción")),
-        "inversa": ("1 2\n3 4", [], None, ("inversa", ("1 2\n3 4",), "la matriz inversa")),
-        "determinante": ("1 2\n3 4", [], None, ("determinante", ("1 2\n3 4",), "el determinante")),
+        "inversa": ("1 2\n3 4", None, None, ("inversa", ("1 2\n3 4",), "la matriz inversa")),
+        "determinante": ("1 2\n3 4", None, None, ("determinante", ("1 2\n3 4",), "el determinante")),
     }
     check("registro: cada operación tiene caso", set(casos) == {op.clave for op in REGISTRO})
     llamadas = []
-    original_ejecutar, original_pedir = f._ejecutar, f._pedir_texto
-    f._ejecutar = lambda metodo, args, descripcion: llamadas.append((metodo, args, descripcion))
+    original_ejecutar = f._ejecutar
+    f._ejecutar = lambda metodo, args, descripcion, al_finalizar=None: llamadas.append((metodo, args, descripcion))
     try:
         for op in REGISTRO:
-            if op.clave not in casos:
-                continue
-            entrada, respuestas, variante, esperado = casos[op.clave]
-            pendientes = list(respuestas)
-            f._pedir_texto = lambda *a, **k: pendientes.pop(0)
+            entrada, cambios, variante, esperado = casos[op.clave]
             f.input_text.SetValue(entrada)
             llamadas.clear()
+            visto = en_formulario(cambios) if cambios is not None else {}
             f.on_operacion(op.clave, variante)
-            check(f"registro: {op.clave}", llamadas == [esperado] and not pendientes)
-        # Cancelar el diálogo de la variable no calcula nada
-        f._pedir_texto = lambda *a, **k: None
-        f.input_text.SetValue("5"); llamadas.clear(); f.on_operacion("integrar")
-        check("registro: cancelar un diálogo no calcula", llamadas == [])
+            if cambios is None:
+                check(f"registro: {op.clave} (directo)", llamadas == [esperado])
+            else:
+                check(f"registro: {op.clave} (formulario)", llamadas == [esperado] and visto.get("abierto")
+                      and visto["valores"].get("expresion") == entrada)
+        # Cancelar el formulario no calcula nada y el foco vuelve a la entrada
+        f.input_text.SetValue("5"); llamadas.clear()
+        visto = en_formulario(None)
+        f.on_operacion("integrar")
+        check("registro: cancelar el formulario no calcula", llamadas == [] and visto.get("abierto"))
+        check("registro: tras cancelar, el foco vuelve a la entrada", wx.Window.FindFocus() is f.input_text)
+        # Con la entrada vacía se abre el formulario vacío (antes: aviso de campo vacío)
+        f.input_text.SetValue(""); llamadas.clear(); n = len(mensajes)
+        visto = en_formulario(None)
+        f.on_operacion("taylor")
+        check("registro: entrada vacía abre el formulario sin avisar",
+              visto.get("abierto") and visto["valores"]["expresion"] == "" and len(mensajes) == n)
         # Ctrl+Enter con una sola línea con =, < o > resuelve la ecuación o inecuación
         f.input_text.SetValue("2*x + 1 > 7"); llamadas.clear(); f.on_evaluar_inteligente(None)
         check("Ctrl+Enter: una inecuación se resuelve",
@@ -392,15 +434,14 @@ def paso11():  # cada operación del registro pide sus datos y llama a su métod
         check("Ctrl+Enter: varias líneas siguen siendo un sistema", llamadas[0][0] == "sistema_gauss")
         f.input_text.SetValue("y' = 2*x*y\ny(0) = 1"); llamadas.clear(); f.on_evaluar_inteligente(None)
         check("Ctrl+Enter: una ecuación diferencial va a EDO", llamadas[0][0] == "ecuacion_diferencial")
-        # Un error de sintaxis se avisa antes de pedir datos
-        pedidos = []
-        f._pedir_texto = lambda *a, **k: pedidos.append(a)
+        # Un error de sintaxis se avisa antes de abrir el formulario
         n = len(mensajes)
         f.input_text.SetValue("sin(x"); llamadas.clear(); f.on_operacion("integral_definida")
-        check("sintaxis: se avisa sin abrir diálogos de datos",
-              llamadas == [] and pedidos == [] and any("sintaxis" in m for m in mensajes[n:]))
+        abiertos = [v for v in wx.GetTopLevelWindows() if isinstance(v, wx.Dialog) and v.IsModal()]
+        check("sintaxis: se avisa sin abrir el formulario",
+              llamadas == [] and not abiertos and any("sintaxis" in m for m in mensajes[n:]))
     finally:
-        f._ejecutar, f._pedir_texto = original_ejecutar, original_pedir
+        f._ejecutar = original_ejecutar
     paso12()
 
 
