@@ -38,6 +38,8 @@ USER MANUAL: ACCESSIBLE SCIENTIFIC CALCULATOR
    [Ctrl + E]         : EXPORT the result to a file.
    [Ctrl + H]         : View the calculation HISTORY.
    [Ctrl + Shift + P] : Show or hide the STEP-BY-STEP explanation.
+   [Ctrl + ,]         : OPTIONS AND LANGUAGE (language, step by step
+                        and updates).
    [Alt + Down]       : In Results, go to the NEXT STEP of the explanation.
    [Alt + Up]         : In Results, go to the PREVIOUS STEP (or to the
                         start of the current one). After the jump, read
@@ -283,9 +285,12 @@ USER MANUAL: ACCESSIBLE SCIENTIFIC CALCULATOR
    Choose the format in the 'Save as type' list of the Save dialog.
 
 8. LANGUAGE
-   The 'Idioma / Language' menu changes the language of the
-   calculator (Spanish or English). New results are shown in
-   the chosen language, and the choice is remembered on restart.
+   The language (Spanish or English) is chosen in the 'Options
+   and language' dialog (Ctrl + comma, or the Operations menu), in
+   the 'Language / Idioma' list. When you press OK, the menus,
+   buttons and labels change at once, without restarting; new
+   results are shown in the chosen language (the one already on
+   screen does not change), and the choice is remembered on restart.
 
 9. CALCULATION HISTORY (History menu)
    Every successful calculation is saved in the history (up to 200
@@ -305,10 +310,21 @@ USER MANUAL: ACCESSIBLE SCIENTIFIC CALCULATOR
    [Ctrl + Shift + E] : Export the whole history to a file
                         (same formats as a single result).
 
-10. OPTIONS (Options menu)
+10. OPTIONS ('Options and language' dialog)
+   [Ctrl + ,] (Ctrl + comma), or Operations menu, 'Options and
+   language...', opens a dialog with all the options. Tab moves
+   through:
+     - Language / Idioma : list with Español and English.
+     - Show the step-by-step explanation in results : check box.
+     - Check for updates at startup : check box.
+     - OK (or Enter) saves and applies the changes at once;
+       Cancel (or Escape) closes without changing anything. In
+       both cases focus goes back to where it was.
    Options are remembered when you restart the calculator.
-   [Ctrl + Shift + P] : Show the step-by-step explanation (box
-                        checked) or only the result (box unchecked).
+   [Ctrl + Shift + P] : Shortcut to show the step-by-step
+                        explanation (box checked) or only the result
+                        (box unchecked) without opening the dialog.
+                        The check box is also in the Result menu.
      - With the step-by-step explanation, every result includes
        the full explanation, as always.
      - Without it, only the result, the operation and its data
@@ -334,7 +350,7 @@ USER MANUAL: ACCESSIBLE SCIENTIFIC CALCULATOR
      - Later (or Escape) : it will be offered next time.
    To check at any time: Help menu, 'Check for updates'.
    To stop checking at startup, uncheck 'Check for updates at
-   startup' in the Options menu.
+   startup' in 'Options and language' (Ctrl + comma).
 
 12. GUIDED CALCULATION ('New guided calculation' button or Operations menu)
    It asks for the data in a form, field by field, so you do not

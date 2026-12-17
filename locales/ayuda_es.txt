@@ -38,6 +38,8 @@ MANUAL DE USUARIO: CALCULADORA CIENTÍFICA ACCESIBLE
    [Ctrl + E]         : EXPORTAR el resultado a un archivo.
    [Ctrl + H]         : Ver el HISTORIAL de operaciones.
    [Ctrl + Mayús + P] : Mostrar u ocultar el PASO A PASO.
+   [Ctrl + ,]         : OPCIONES E IDIOMA (idioma, paso a paso y
+                        actualizaciones).
    [Alt + Abajo]      : En Resultados, ir al PASO SIGUIENTE del paso a paso.
    [Alt + Arriba]     : En Resultados, ir al PASO ANTERIOR (o al inicio
                         del paso actual). Tras el salto, lea la línea con
@@ -278,9 +280,12 @@ MANUAL DE USUARIO: CALCULADORA CIENTÍFICA ACCESIBLE
    Elija el formato en la lista 'Tipo' del diálogo Guardar.
 
 8. IDIOMA
-   El menú 'Idioma / Language' cambia el idioma de la
-   calculadora (español o inglés). Los resultados nuevos se
-   muestran en el idioma elegido, y se recuerda al reiniciar.
+   El idioma (español o inglés) se elige en el diálogo
+   'Opciones e idioma' (Ctrl + coma, o menú Operaciones), en la
+   lista 'Idioma / Language'. Al aceptar, los menús, los botones
+   y las etiquetas cambian al momento, sin reiniciar; los
+   resultados nuevos se muestran en el idioma elegido (el que
+   ya está en pantalla no cambia), y se recuerda al reiniciar.
 
 9. HISTORIAL DE OPERACIONES (menú Historial)
    Cada cálculo correcto se guarda en el historial (hasta 200
@@ -300,10 +305,21 @@ MANUAL DE USUARIO: CALCULADORA CIENTÍFICA ACCESIBLE
    [Ctrl + Mayús + E] : Exportar todo el historial a un archivo
                         (mismos formatos que un resultado).
 
-10. OPCIONES (menú Opciones)
+10. OPCIONES (diálogo 'Opciones e idioma')
+   [Ctrl + ,] (Ctrl + coma), o menú Operaciones, 'Opciones e
+   idioma...', abre un diálogo con todas las opciones. Con Tab
+   se pasa por:
+     - Idioma / Language : lista con Español e English.
+     - Mostrar el paso a paso en los resultados : casilla.
+     - Buscar actualizaciones al iniciar : casilla.
+     - Aceptar (o Enter) guarda y aplica los cambios al momento;
+       Cancelar (o Escape) cierra sin cambiar nada. En los dos
+       casos el foco vuelve a donde estaba.
    Las opciones se recuerdan al reiniciar la calculadora.
-   [Ctrl + Mayús + P] : Mostrar el paso a paso (casilla marcada) o
-                        solo el resultado (casilla sin marcar).
+   [Ctrl + Mayús + P] : Atajo para mostrar el paso a paso (casilla
+                        marcada) o solo el resultado (casilla sin
+                        marcar), sin abrir el diálogo. La casilla
+                        también está en el menú Resultado.
      - Con el paso a paso, cada resultado trae la explicación
        completa, como siempre.
      - Sin el paso a paso, se muestra solo el resultado, la
@@ -328,8 +344,9 @@ MANUAL DE USUARIO: CALCULADORA CIENTÍFICA ACCESIBLE
      - Más tarde (o Escape) : se la ofrecerá la próxima vez.
    Para comprobarlo en cualquier momento: menú Ayuda,
    'Buscar actualizaciones'.
-   Para que no lo compruebe al abrir, desmarque en el menú
-   Opciones la casilla 'Buscar actualizaciones al iniciar'.
+   Para que no lo compruebe al abrir, desmarque en 'Opciones e
+   idioma' (Ctrl + coma) la casilla 'Buscar actualizaciones al
+   iniciar'.
 
 12. CÁLCULO GUIADO (botón 'Nuevo cálculo guiado' o menú Operaciones)
    Pide los datos en un formulario, campo a campo, sin tener que
