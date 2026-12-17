@@ -399,6 +399,17 @@ USER MANUAL: ACCESSIBLE SCIENTIFIC CALCULATOR
    To stop checking at startup, uncheck 'Check for updates at
    startup' in 'Options and language' (Ctrl + comma).
 
+   PORTABLE VERSION: it is a ZIP file that is not installed. Extract
+   it to a folder where you can write (for example, Documents or a
+   USB drive) and open CalculadoraAccesible.exe. It keeps its options
+   and history in the 'datos' folder inside that same folder. Do not
+   delete the portable.txt file: it is what makes it portable.
+   It also updates itself: 'Update now' downloads the new portable
+   version, closes, copies it over without touching the 'datos'
+   folder and opens again. It does not ask for administrator
+   permission. If the new version does not open correctly, it goes
+   back to the previous one by itself and tells you when it opens.
+
 12. GUIDED CALCULATION (Ctrl + N, 'New guided calculation' button or Calculate menu)
    It asks for the data in a form, field by field, so you do not
    have to remember how to type it in the input box.

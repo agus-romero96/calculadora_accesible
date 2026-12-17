@@ -131,6 +131,12 @@ Al abrirse, la calculadora instalada consulta la última versión publicada en G
 - **Opciones → Buscar actualizaciones al iniciar** la desactiva. Una versión omitida no se vuelve a ofrecer al abrir, pero sí al buscar desde el menú.
 - Al ejecutar el código fuente (`python main.py`) no se busca al abrir; desde el menú, se abre la página de la versión nueva en lugar de instalarla.
 
+### Versión portable
+
+`calculadora-accesible-portable-vX.Y.Z.zip` no se instala: se descomprime en una carpeta con permiso de escritura (Documentos, una memoria USB) y se abre `CalculadoraAccesible.exe`. El archivo `portable.txt` junto al ejecutable es lo que la hace portable (`nucleo/portable.py`): guarda `config.json` e `historial.json` en la carpeta `datos` de su lado, en lugar de `%APPDATA%\CalculadoraAccesible`.
+
+También se actualiza sola, sin permiso de administrador: descarga el ZIP portable de la Release (con su SHA-256 obligatorio), valida cada entrada antes de extraerlo (rutas, nombres reservados, enlaces, tamaño) y prepara un script que, cuando la calculadora se cierra, hace una copia de seguridad, copia la versión nueva encima sin tocar `datos` y la abre con `--tras-actualizar`. Si en 90 segundos la versión nueva no confirma que arrancó (escribe un marcador unos segundos después de abrir la ventana), el script la cierra, restaura la anterior y la abre; al abrirse avisa y no vuelve a ofrecer esa versión al iniciar. Si la calculadora no llega a cerrarse, no se toca nada. El registro queda en `datos\actualizacion\actualizacion.log`.
+
 ### Idioma
 
 El menú **Idioma / Language** cambia toda la calculadora entre **español** e **inglés**: menús, diálogos, explicaciones paso a paso, mensajes de error, ayuda (F1) y archivos exportados. La primera vez se elige según el idioma de Windows, y la elección se recuerda (en `%APPDATA%\CalculadoraAccesible\config.json`). En inglés también se acepta `infinity` como infinito.
@@ -314,8 +320,9 @@ Un solo comando hace todo y se detiene en el primer fallo:
 2. Compila el ejecutable con **cx_Freeze** en `build\CalculadoraAccesible\` (unos 77 MB).
 3. **Verifica el ejecutable compilado**: lo ejecuta con `--autoprueba`, que calcula un caso de cada motor sin abrir la ventana. Así se detecta si al empaquetado le falta algún módulo.
 4. Genera el instalador en español con **Inno Setup**: `Output\setup-calculadora-accesible-v<versión>.exe` (unos 36 MB).
+5. Genera la **versión portable**: `Output\calculadora-accesible-portable-v<versión>.zip`, la misma carpeta compilada con `portable.txt` (el instalador no lo lleva).
 
-Opciones: `--sin-pruebas`, `--sin-instalador` y `--salida CARPETA`.
+Opciones: `--sin-pruebas`, `--sin-instalador`, `--sin-portable` y `--salida CARPETA`.
 
 La versión se define **solo** en `_version.py`; el título de la ventana, el ejecutable y el instalador la toman de ahí. Los detalles están en [`docs/guia_compilacion.txt`](docs/guia_compilacion.txt).
 
@@ -326,7 +333,7 @@ La versión se define **solo** en `_version.py`; el título de la ventana, el ej
 Las calculadoras instaladas buscan la versión nueva en las **Releases** de GitHub (`releases/latest` del repositorio, que debe ser **público**: la consulta y la descarga se hacen sin credenciales). Para publicar:
 
 1. Suba la versión en `_version.py`, documente los cambios en `CHANGELOG.md` y ejecute `python compilar.py`.
-2. Cree en GitHub una Release con la etiqueta **`vX.Y.Z`** (la misma versión) y **adjunte el instalador** `Output\setup-calculadora-accesible-vX.Y.Z.exe` con ese nombre exacto. La descripción de la Release es lo que se muestra como "Novedades".
+2. Cree en GitHub una Release con la etiqueta **`vX.Y.Z`** (la misma versión) y **adjunte el instalador** `Output\setup-calculadora-accesible-vX.Y.Z.exe` y **el ZIP portable** `Output\calculadora-accesible-portable-vX.Y.Z.zip` con esos nombres exactos (la instalada busca el primero y la portable, el segundo). La descripción de la Release es lo que se muestra como "Novedades".
 3. No la marque como *pre-release* ni la deje como borrador: GitHub no las devuelve como la última versión, así que nadie las recibiría.
 
 GitHub publica el resumen SHA-256 de cada archivo adjunto, y la calculadora rechaza un instalador que no coincida. El instalador recibe `/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /ACTUALIZAR=1`; con `/ACTUALIZAR=1`, `setup_script.iss` vuelve a abrir la calculadora al terminar.
@@ -365,6 +372,7 @@ main.py                         Interfaz wxPython (ventana, menús, atajos, diá
 │   ├── historial.py            Historial de operaciones y su archivo (modelo, sin interfaz)
 │   ├── configuracion.py        Preferencias del usuario (config.json): idioma, paso a paso, actualizaciones
 │   ├── actualizador.py         Busca, descarga (verificando SHA-256) e instala la versión nueva
+│   ├── portable.py             Versión portable: datos junto al .exe y actualización con el ZIP
 │   ├── i18n.py                 Traducción: tr(), N_(), idioma guardado y detectado
 │   └── autoprueba.py           Prueba del núcleo para el ejecutable compilado (--autoprueba)
 │
@@ -394,7 +402,7 @@ docs/                   AUDITORIA.md, ACCESIBILIDAD_GUIADA.md y guia_compilacion
                         (lo pendiente se sigue en las issues de GitHub)
 catalogos.py            Sincroniza locales/es.json con los textos del código
 _version.py             Versión de la aplicación (única fuente)
-compilar.py             Pruebas + ejecutable + autoprueba + instalador
+compilar.py             Pruebas + ejecutable + autoprueba + instalador + ZIP portable
 setup.py                Configuración de cx_Freeze
 setup_script.iss        Instalador (Inno Setup)
 tests/                  Suite de pytest (+ verificar_ui.py, prueba manual de la interfaz,

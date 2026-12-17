@@ -7,7 +7,7 @@ import threading
 import wx
 import wx.lib.dialogs
 
-from nucleo import actualizador
+from nucleo import actualizador, portable
 from nucleo import configuracion
 from nucleo import exportar
 from nucleo import i18n
@@ -30,6 +30,11 @@ from _version import __version__
 def es_instalada() -> bool:
     """True en el ejecutable compilado; False al ejecutar el código fuente (las pruebas lo sustituyen)."""
     return getattr(sys, "frozen", False)
+
+
+def es_portable() -> bool:
+    """True en la versión portable compilada (portable.txt junto al .exe; las pruebas lo sustituyen)."""
+    return es_instalada() and portable.es_portable()
 
 
 def texto_info():
@@ -89,6 +94,8 @@ class CalculadoraAccesible(wx.Frame):
     MS_ANTES_DE_AVISAR = 600
     # Espera tras abrir la ventana antes de buscar actualizaciones (no retrasa el arranque)
     MS_ANTES_DE_BUSCAR_ACTUALIZACIONES = 3000
+    # Versión portable recién actualizada: espera antes de confirmar que arrancó bien
+    MS_ANTES_DE_CONFIRMAR_ARRANQUE = 5000
     # Largo máximo de las novedades de una versión en el diálogo de actualización
     LARGO_MAXIMO_NOVEDADES = 1500
 
@@ -145,6 +152,11 @@ class CalculadoraAccesible(wx.Frame):
         # Al ejecutar el código fuente no se busca: se actualiza con git
         if es_instalada() and self.buscar_al_iniciar:
             wx.CallLater(self.MS_ANTES_DE_BUSCAR_ACTUALIZACIONES, self._buscar_actualizaciones, True)
+        if es_portable():
+            # Tras actualizarse sola: el script espera este marcador para no volver atrás.
+            # Se escribe unos segundos después de abrir, cuando la ventana ya funciona.
+            wx.CallLater(self.MS_ANTES_DE_CONFIRMAR_ARRANQUE, portable.confirmar_arranque, __version__)
+            wx.CallAfter(self._avisar_resultado_actualizacion)
 
     def _on_cerrar(self, event):
         # Detiene el proceso de cálculo, aunque esté a mitad de un cálculo
@@ -930,6 +942,9 @@ class CalculadoraAccesible(wx.Frame):
                           tr("Actualización"), wx.OK | wx.ICON_ERROR)
             self.input_text.SetFocus()
             return
+        if es_portable():
+            self._instalar_portable(act, valor)
+            return
         wx.MessageBox(tr("Descarga completa. La calculadora se cerrará para instalar la versión {version} "
                          "y se abrirá de nuevo al terminar.\nWindows le pedirá permiso para instalarla.",
                          version=act.version),
@@ -943,6 +958,50 @@ class CalculadoraAccesible(wx.Frame):
             self.input_text.SetFocus()
             return
         self.Close()  # el instalador necesita que la calculadora esté cerrada
+
+    def _instalar_portable(self, act, ruta_zip):
+        """
+        Versión portable: extrae el ZIP descargado en un hilo (portable.preparar_actualizacion)
+        y, si va bien, lanza el script de sustitución y cierra la calculadora; el script
+        copia la versión nueva sin tocar «datos» y la vuelve a abrir.
+        """
+        self.lbl_info.SetValue(tr("Preparando la actualización..."))
+
+        def trabajo():
+            try:
+                fin = ("listo", portable.preparar_actualizacion(ruta_zip, act.version, __version__))
+            except Exception as e:
+                fin = ("error", e)
+            wx.CallAfter(self._portable_preparada, act, *fin)
+
+        threading.Thread(target=trabajo, daemon=True).start()
+
+    def _portable_preparada(self, act, resultado, valor):
+        if not self:
+            return
+        self.lbl_info.SetValue(texto_info())
+        if resultado == "listo":
+            wx.MessageBox(tr("Descarga completa. La calculadora se cerrará para actualizarse a la versión {version} "
+                             "y se abrirá de nuevo al terminar. Sus opciones e historial se conservan.",
+                             version=act.version),
+                          tr("Actualización"), wx.OK | wx.ICON_INFORMATION)
+            try:
+                portable.lanzar_sustitucion(valor)
+            except OSError as e:
+                valor = e
+            else:
+                self.Close()  # el script espera a que se cierre para copiar la versión nueva
+                return
+        wx.MessageBox(tr("No se instaló la actualización.\n{error}", error=valor),
+                      tr("Actualización"), wx.OK | wx.ICON_WARNING)
+        self.input_text.SetFocus()
+
+    def _avisar_resultado_actualizacion(self):
+        """Si la última actualización de la versión portable no se aplicó o se deshizo, lo dice."""
+        mensaje = portable.leer_resultado_anterior()
+        if mensaje and self:
+            wx.MessageBox(mensaje, tr("Actualización"), wx.OK | wx.ICON_WARNING, self)
+            self.input_text.SetFocus()
 
     # --- AYUDA ---
 

@@ -1,5 +1,6 @@
 """
-Preferencias del usuario, guardadas en %APPDATA%\\CalculadoraAccesible\\config.json.
+Preferencias del usuario, guardadas en %APPDATA%\\CalculadoraAccesible\\config.json
+(en la versión portable, en la carpeta «datos» junto al ejecutable: nucleo/portable.py).
 
     from nucleo.configuracion import leer, guardar, MODO_RESPUESTA, MODO_PASOS
     leer(MODO_RESPUESTA)            # el valor guardado o, si no hay, el de PREFERENCIAS
@@ -32,8 +33,9 @@ PREFERENCIAS = {
 
 
 def ruta_configuracion() -> str:
-    base = os.environ.get("APPDATA") or os.path.expanduser("~")
-    return os.path.join(base, "CalculadoraAccesible", "config.json")
+    # Importación tardía: portable usa i18n, que importa este módulo
+    from nucleo.portable import carpeta_datos
+    return os.path.join(str(carpeta_datos()), "config.json")
 
 
 def _leer_archivo() -> dict:
