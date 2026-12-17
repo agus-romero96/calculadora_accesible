@@ -13,6 +13,10 @@ en GitHub con la etiqueta vX.Y.Z y adjuntarle el instalador que genera compilar.
   4. lo ejecuta en modo silencioso (instalar) y se cierra; el instalador la vuelve a
      abrir al terminar (setup_script.iss, parámetro /ACTUALIZAR=1).
 
+La versión portable (nucleo/portable.py) elige en su lugar el ZIP portable de la
+Release (calculadora-accesible-portable-vX.Y.Z.zip), exige que GitHub publique su
+SHA-256 y lo instala con el script de sustitución de portable.py.
+
 Este módulo no usa wx: la interfaz está en main.py y aquí todo se puede probar.
 """
 import hashlib
@@ -33,6 +37,8 @@ URL_ULTIMA = f"https://api.github.com/repos/{REPOSITORIO}/releases/latest"
 URL_RELEASES = f"https://github.com/{REPOSITORIO}/releases"
 # Nombre del instalador que genera compilar.py
 PATRON_INSTALADOR = re.compile(r"^setup-calculadora-accesible-v[\w.\-]+\.exe$", re.IGNORECASE)
+# Nombre del ZIP de la versión portable que genera compilar.py
+PATRON_PORTABLE = re.compile(r"^calculadora-accesible-portable-v[\w.\-]+\.zip$", re.IGNORECASE)
 # Parámetros de Inno Setup: sin preguntas (solo la ventana de progreso), cerrando la
 # calculadora si sigue abierta; /ACTUALIZAR=1 hace que el instalador la vuelva a abrir
 PARAMETROS_INSTALADOR = "/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /ACTUALIZAR=1"
@@ -72,14 +78,22 @@ def es_mas_nueva(remota: str, local: str = __version__) -> bool:
     return r is not None and l is not None and r > l
 
 
-def interpretar(datos: dict) -> Actualizacion:
-    """La respuesta de la API de GitHub (una Release) como Actualizacion."""
+def interpretar(datos: dict, portable: Optional[bool] = None) -> Actualizacion:
+    """
+    La respuesta de la API de GitHub (una Release) como Actualizacion. El archivo
+    elegido es el instalador o, en la versión portable, el ZIP portable (los campos
+    *_instalador describen el que corresponda).
+    """
+    if portable is None:
+        from nucleo.portable import es_portable
+        portable = es_portable()
+    patron = PATRON_PORTABLE if portable else PATRON_INSTALADOR
     etiqueta = datos.get("tag_name") or ""
     if version_tupla(etiqueta) is None:
         raise ErrorActualizacion(tr("La versión publicada tiene una etiqueta no válida: {etiqueta}", etiqueta=etiqueta))
     version = etiqueta.lstrip("vV")
     instalador = next((a for a in datos.get("assets") or []
-                       if PATRON_INSTALADOR.match(a.get("name") or "")), None)
+                       if patron.match(a.get("name") or "")), None)
     campos = {}
     if instalador is not None:
         resumen = instalador.get("digest") or ""  # "sha256:<hex>"
@@ -144,6 +158,9 @@ def descargar(act: Actualizacion, carpeta: Optional[str] = None,
         raise ErrorActualizacion(tr("La versión publicada no incluye el instalador."))
     if not act.url_instalador.startswith("https://"):
         raise ErrorActualizacion(tr("La dirección del instalador no es segura (no usa https)."))
+    if PATRON_PORTABLE.match(act.nombre_instalador or "") and not act.sha256:
+        # El ZIP sustituye el programa sin pasar por Windows: sin resumen no se instala
+        raise ErrorActualizacion(tr("GitHub no publica el SHA-256 del paquete portable; no se instalará."))
     carpeta = carpeta or carpeta_descargas()
     os.makedirs(carpeta, exist_ok=True)
     destino = os.path.join(carpeta, os.path.basename(act.nombre_instalador))

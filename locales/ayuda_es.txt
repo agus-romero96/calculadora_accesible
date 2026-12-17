@@ -395,6 +395,17 @@ MANUAL DE USUARIO: CALCULADORA CIENTÍFICA ACCESIBLE
    idioma' (Ctrl + coma) la casilla 'Buscar actualizaciones al
    iniciar'.
 
+   VERSIÓN PORTABLE: es un archivo ZIP que no se instala. Descomprímalo
+   en una carpeta donde pueda escribir (por ejemplo, Documentos o una
+   memoria USB) y abra CalculadoraAccesible.exe. Guarda sus opciones e
+   historial en la carpeta 'datos' de esa misma carpeta. No borre el
+   archivo portable.txt: es el que la hace portable.
+   También se actualiza sola: con 'Actualizar ahora' descarga la
+   versión portable nueva, se cierra, la copia encima sin tocar la
+   carpeta 'datos' y se vuelve a abrir. No pide permiso de
+   administrador. Si la versión nueva no llega a abrirse bien, se
+   vuelve sola a la anterior y se lo avisa al abrir.
+
 12. CÁLCULO GUIADO (Ctrl + N, botón 'Nuevo cálculo guiado' o menú Calcular)
    Pide los datos en un formulario, campo a campo, sin tener que
    recordar la forma de escribirlos en el cuadro de entrada.
