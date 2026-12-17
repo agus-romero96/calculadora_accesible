@@ -18,6 +18,7 @@ from nucleo.proceso_calculo import ProcesoCalculo
 from nucleo.puente import OPERACION, REGISTRO, CoreMatematico, ResultadoOperacion
 from interfaz import ventana_historial
 from interfaz import interfaz_guiada
+from interfaz.dialogo_ayuda import DialogoAyuda, leer_ayuda
 from interfaz.dialogo_opciones import DialogoOpciones
 from interfaz.herramientas_matematicas import instalar_menu, boton_catalogo
 from interfaz.portapapeles import poner_en_portapapeles
@@ -92,6 +93,10 @@ class CalculadoraAccesible(wx.Frame):
     # Atajo de «Opciones e idioma...». Ctrl+, es el habitual para las preferencias y no lo
     # usa ninguna operación (puente.REGISTRO), ni el editor, ni la ventana (tests/test_dialogo_opciones.py lo comprueba).
     ATAJO_OPCIONES = "Ctrl+,"
+    # «Nuevo cálculo guiado»: Ctrl+N (de «nuevo»), libre en el registro, la ventana y los diálogos
+    ATAJO_GUIADO = "Ctrl+N"
+    # Identificadores de la tabla de atajos de la ventana (crear_atajos)
+    ID_EVALUAR, ID_LIMPIAR, ID_ALTERNAR_FOCO = 1001, 1002, 1003
 
     # Menús con las operaciones del registro (Operacion.menu), en el orden de la barra
     MENUS = {"operaciones": N_("&Operaciones"), "calculo": N_("&Cálculo"), "algebra": N_("&Álgebra")}
@@ -306,12 +311,35 @@ class CalculadoraAccesible(wx.Frame):
 
     def crear_atajos(self):
         entries = [
-            wx.AcceleratorEntry(wx.ACCEL_CTRL, wx.WXK_RETURN, 1001),
-            wx.AcceleratorEntry(wx.ACCEL_CTRL, wx.WXK_BACK, 1002)
+            wx.AcceleratorEntry(wx.ACCEL_CTRL, wx.WXK_RETURN, self.ID_EVALUAR),
+            wx.AcceleratorEntry(wx.ACCEL_CTRL, wx.WXK_BACK, self.ID_LIMPIAR),
+            # F6: pasar de la entrada a los resultados y viceversa (como entre paneles en Windows)
+            wx.AcceleratorEntry(wx.ACCEL_NORMAL, wx.WXK_F6, self.ID_ALTERNAR_FOCO),
         ]
         self.SetAcceleratorTable(wx.AcceleratorTable(entries))
-        self.Bind(wx.EVT_MENU, self.on_evaluar_inteligente, id=1001)
-        self.Bind(wx.EVT_MENU, self.on_limpiar, id=1002)
+        self.Bind(wx.EVT_MENU, self.on_evaluar_inteligente, id=self.ID_EVALUAR)
+        self.Bind(wx.EVT_MENU, self.on_limpiar, id=self.ID_LIMPIAR)
+        self.Bind(wx.EVT_MENU, lambda e: self.alternar_foco(), id=self.ID_ALTERNAR_FOCO)
+
+    def _foco_en_resultados(self) -> bool:
+        """True si el foco está en el cuadro de resultados (o en algo dentro de él)."""
+        ventana = wx.Window.FindFocus()
+        while ventana is not None and ventana is not self:
+            if ventana is self.output_text:
+                return True
+            ventana = ventana.GetParent()
+        return False
+
+    def alternar_foco(self):
+        """
+        F6: desde Resultados, a la entrada; desde cualquier otro sitio (la entrada, un
+        botón...), a Resultados. Si Resultados está vacío también va allí: el lector
+        anuncia «Resultados... en blanco», y F6 o Escape devuelven a la entrada.
+        Devuelve el control que recibe el foco.
+        """
+        destino = self.input_text if self._foco_en_resultados() else self.output_text
+        destino.SetFocus()
+        return destino
 
     def _item(self, menu, texto, atajo, manejador):
         """Añade una opción de menú. El atajo va aparte: wx lo reconoce en inglés (Ctrl+Shift)."""
@@ -328,7 +356,7 @@ class CalculadoraAccesible(wx.Frame):
         # Menús de operaciones, construidos a partir del registro (puente.REGISTRO)
         menus = {clave: wx.Menu() for clave in self.MENUS}
         menus["operaciones"].Append(1001, tr("Evaluar") + "\tCtrl+Enter")
-        self._item(menus["operaciones"], N_("Nuevo cálculo guiado"), None, self.on_calculo_guiado)
+        self._item(menus["operaciones"], N_("Nuevo cálculo guiado"), self.ATAJO_GUIADO, self.on_calculo_guiado)
         for op in REGISTRO:
             if op.menu is None:
                 continue
@@ -441,6 +469,9 @@ class CalculadoraAccesible(wx.Frame):
     TECLAS_PASO = {wx.WXK_DOWN: 1, wx.WXK_NUMPAD_DOWN: 1, wx.WXK_UP: -1, wx.WXK_NUMPAD_UP: -1}
 
     def _on_tecla_resultados(self, event):
+        if event.GetKeyCode() == wx.WXK_ESCAPE and event.GetModifiers() == wx.MOD_NONE:
+            self.input_text.SetFocus()  # Escape: de vuelta a la entrada, para escribir otra expresión
+            return
         direccion = self.TECLAS_PASO.get(event.GetKeyCode())
         if direccion is None or event.GetModifiers() != wx.MOD_ALT:
             event.Skip()  # el resto de teclas sigue su curso (lectura con el lector de pantalla)
@@ -1029,17 +1060,22 @@ class CalculadoraAccesible(wx.Frame):
     # --- AYUDA ---
 
     def mostrar_ayuda(self, event):
-        # Manual pensado para NVDA, en locales/ayuda_<idioma>.txt
-        ruta = os.path.join(i18n.carpeta_locales(), f"ayuda_{i18n.idioma_actual()}.txt")
+        """
+        Abre el manual (locales/ayuda_<idioma>.txt) en su propia ventana (interfaz/dialogo_ayuda.py),
+        sin tocar el cuadro de Resultados. Al cerrarla (Escape o Cerrar), el foco vuelve al
+        control que lo tenía; si mientras tanto llegó un resultado, a Resultados.
+        """
+        origen = wx.Window.FindFocus()
+        resultado_antes = self.ultimo_resultado
+        dlg = DialogoAyuda(self, leer_ayuda())
         try:
-            with open(ruta, encoding="utf-8") as f:
-                manual = f.read()
-        except OSError:
-            manual = tr("No se encontró el archivo de ayuda.")
-        # El texto va al cuadro grande y el foco se mueve ahí; ya no es un resultado
-        # que se pueda copiar o exportar.
-        self.ultimo_resultado = None
-        self._mostrar_texto(manual)
+            dlg.ShowModal()
+        finally:
+            dlg.Destroy()
+        if self.ultimo_resultado is not resultado_antes:
+            self.output_text.SetFocus()
+        else:
+            self._restaurar_foco(origen)
 
 
 class TextoInformativo(wx.TextCtrl):

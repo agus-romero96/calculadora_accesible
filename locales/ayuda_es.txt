@@ -11,8 +11,10 @@ MANUAL DE USUARIO: CALCULADORA CIENTÍFICA ACCESIBLE
    Paso A: Escriba su fórmula (ej: 2+2) en la entrada.
    Paso B: Elija qué hacer (Calcular, Derivar, Integrar).
            Puede usar el menú o los atajos de teclado.
-   Paso C: El foco saltará automáticamente a este cuadro
+   Paso C: El foco saltará automáticamente al cuadro de Resultados
            para leerle el resultado paso a paso.
+   Paso D: Pulse Escape (o F6) para volver a la entrada y escribir
+           otra expresión. El resultado sigue en su cuadro.
 
 3. ATAJOS DE TECLADO (MEMORIZAR ESTOS)
    [Ctrl + Enter]     : CALCULAR (Aritmética básica, Ecuaciones, Sistemas,
@@ -40,12 +42,21 @@ MANUAL DE USUARIO: CALCULADORA CIENTÍFICA ACCESIBLE
    [Ctrl + Mayús + P] : Mostrar u ocultar el PASO A PASO.
    [Ctrl + ,]         : OPCIONES E IDIOMA (idioma, paso a paso y
                         actualizaciones).
+   [Ctrl + N]         : NUEVO CÁLCULO GUIADO (formulario campo a campo).
+   [F6]               : Pasar de la entrada a Resultados y de Resultados
+                        a la entrada. Desde cualquier otro control (un
+                        botón, por ejemplo) lleva a Resultados. Si aún no
+                        hay resultados, el lector dice que está en blanco.
+   [Escape]           : En Resultados, volver a la entrada.
    [Alt + Abajo]      : En Resultados, ir al PASO SIGUIENTE del paso a paso.
    [Alt + Arriba]     : En Resultados, ir al PASO ANTERIOR (o al inicio
                         del paso actual). Tras el salto, lea la línea con
                         su lector (en NVDA, NVDA + Flecha arriba). Si no
                         hay más pasos, el cursor se queda donde estaba.
-   [F1]               : Ver esta ayuda.
+   [F1]               : Ver esta ayuda en una ventana aparte. Se lee con
+                        las flechas; Tab pasa al botón Cerrar. Escape (o
+                        Cerrar) la cierra y vuelve a donde estaba, sin
+                        borrar el resultado que tuviera en pantalla.
    [Alt]              : Acceder a la barra de menús.
    Sistemas 2x2 por sustitución, igualación o reducción:
    menú Álgebra, submenú 'Sistema 2x2 por método clásico'.
@@ -348,7 +359,7 @@ MANUAL DE USUARIO: CALCULADORA CIENTÍFICA ACCESIBLE
    idioma' (Ctrl + coma) la casilla 'Buscar actualizaciones al
    iniciar'.
 
-12. CÁLCULO GUIADO (botón 'Nuevo cálculo guiado' o menú Operaciones)
+12. CÁLCULO GUIADO (Ctrl + N, botón 'Nuevo cálculo guiado' o menú Operaciones)
    Pide los datos en un formulario, campo a campo, sin tener que
    recordar la forma de escribirlos en el cuadro de entrada.
    Primero se elige la operación:

@@ -112,3 +112,16 @@ Verificación manual pendiente con NVDA y JAWS reales, en español e inglés:
 - Comprobar que Ctrl+Shift+P sigue alternando el paso a paso y que su casilla del menú Resultado refleja el estado; que todos los atajos anteriores siguen funcionando; y revisar el diálogo con escalado de 150 % y 200 %.
 
 Las pruebas automáticas (`tests/test_dialogo_opciones.py`) usan controles wx reales y la ventana principal real con la configuración en una carpeta temporal; no certifican los anuncios de los lectores de pantalla.
+
+## Navegación por teclado (Ctrl+N, F6, Escape) y ayuda en su ventana (F1)
+
+Ctrl+N abre «Nuevo cálculo guiado» (menú Operaciones). F6 alterna el foco entre la entrada y Resultados (desde cualquier otro control lleva a Resultados) y Escape en Resultados vuelve a la entrada; Alt+Abajo, Alt+Arriba, Ctrl+C y las teclas de lectura siguen igual. F1 abre el manual en un diálogo modal (`interfaz/dialogo_ayuda.py`): cuadro de solo lectura «Manual de usuario» (foco inicial, al principio) y botón Cerrar; Escape, Cerrar o la X lo cierran y el foco vuelve al control de origen, sin tocar el cuadro de Resultados.
+
+Verificación manual pendiente con NVDA y JAWS reales, en español e inglés:
+
+- F6 desde la entrada, desde Resultados y desde un botón: debe anunciarse el control de destino con su etiqueta («Resultados», «Entrada Matemática»). Con Resultados vacío, comprobar que el anuncio («en blanco») se entiende y que F6 o Escape devuelven a la entrada.
+- Escape en Resultados con NVDA en modo foco y en modo exploración (en modo exploración NVDA puede quedarse la tecla: comprobar si hace falta pasar a modo foco).
+- Ctrl+N desde la entrada y desde Resultados: debe abrirse el selector guiado con el foco en Categoría.
+- F1: anuncio del título «Ayuda» y del cuadro «Manual de usuario» con su primera línea; lectura con flechas, Ctrl+Inicio/Fin y «leer todo»; Tab a Cerrar y vuelta; Escape desde el cuadro y desde Cerrar; el foco vuelve al control de origen y el resultado anterior se puede seguir leyendo y copiando. Revisar el diálogo con escalado de 150 % y 200 %.
+
+Las pruebas automáticas (`tests/test_navegacion_teclado_ayuda.py`) usan controles wx reales y la ventana principal real; no certifican los anuncios de los lectores de pantalla.
